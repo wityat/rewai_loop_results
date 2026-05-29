@@ -8,6 +8,19 @@
 
 ---
 
+## 🔗 Просмотр онлайн (GitHub Pages)
+
+Три интерактивные визуализации открываются прямо в браузере:
+
+- **Старт / лендинг:** https://wityat.github.io/rewai_loop_results/
+- **Граф работы** — обзор всей работы: https://wityat.github.io/rewai_loop_results/thesis/thesis_graph.html
+- **Карта экспериментов** — расшифровка чисел, версий, матчеров: https://wityat.github.io/rewai_loop_results/thesis/experiment_map.html
+- **Верифицированные числа** — всё на едином валидном матчере: https://wityat.github.io/rewai_loop_results/thesis/verified_numbers.html
+
+Между тремя страницами есть переключатель в шапке. (`THESIS_GRAPH.md` дополнительно рендерится прямо на GitHub как Mermaid-граф.)
+
+---
+
 ## Что в этом релизе
 
 | Путь | Содержимое | Статус |
