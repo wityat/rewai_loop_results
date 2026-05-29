@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Карта экспериментов — расшифровка чисел, версий и уровней ВКР</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F2EEE5;
+    --paper-2: #EAE4D6;
+    --ink: #1A1814;
+    --ink-soft: #3A352D;
+    --muted: #7A6F5E;
+    --rule: #C9BFA8;
+    --rust: #A8431F;
+    --rust-soft: #C16037;
+    --green: #2E6F3F;
+    --amber: #B0721A;
+    --brick: #8A2A2A;
+    --blue: #2C4870;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'IBM Plex Serif', Georgia, serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(rgba(26,24,20,0.035) 1px, transparent 1px),
+      radial-gradient(rgba(26,24,20,0.02) 1px, transparent 1px);
+    background-size: 28px 28px, 7px 7px;
+    background-position: 0 0, 14px 14px;
+  }
+  .sheet { max-width: 1280px; margin: 0 auto; padding: 0 44px 90px; position: relative; }
+
+  /* NAV */
+  nav.topnav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(242,238,229,0.94);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--ink);
+    margin: 0 -44px 36px;
+    padding: 11px 44px;
+    display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; letter-spacing: 0.03em;
+  }
+  nav.topnav .home { color: var(--rust); font-weight: 600; text-decoration: none; margin-right: 6px; }
+  nav.topnav a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid transparent; padding-bottom: 1px; }
+  nav.topnav a:hover { color: var(--ink); border-bottom-color: var(--rust); }
+  /* ---------- ARTIFACT SWITCHER (shared across 3 pages) ---------- */
+  .topnav > .artswitch, .topnav > .anchors { flex: 0 0 100%; }
+  .artswitch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .artswitch > * { display: block; padding: 9px 13px; border: 1px solid var(--ink); background: var(--paper); text-decoration: none; line-height: 1.15; }
+  .artswitch a { color: var(--ink); border-bottom: 1px solid var(--ink); }
+  .artswitch a:hover { background: var(--paper-2); border-color: var(--rust); }
+  .artswitch .cur { background: var(--ink); cursor: default; }
+  .artswitch .at-t { font-family: 'IBM Plex Serif', serif; font-weight: 600; font-size: 14px; display: block; letter-spacing: -0.005em; color: var(--ink); }
+  .artswitch .cur .at-t { color: var(--paper); }
+  .artswitch .at-d { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 0.03em; color: var(--muted); display: block; margin-top: 3px; border: 0; }
+  .artswitch .cur .at-d { color: var(--rust-soft); }
+  .topnav .anchors { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; padding-top: 9px; border-top: 1px solid var(--rule); }
+  @media (max-width: 720px) { .artswitch { grid-template-columns: 1fr; } }
+
+  /* HEADER */
+  header.head { border-top: 2.5px solid var(--ink); padding: 40px 0 24px; margin-bottom: 8px; }
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--rust); margin-bottom: 14px;
+  }
+  h1 { font-family: 'IBM Plex Serif', serif; font-weight: 600; font-size: 34px; line-height: 1.1; letter-spacing: -0.01em; max-width: 880px; }
+  h1 em { font-style: italic; color: var(--rust); }
+  .lede { max-width: 820px; margin-top: 16px; font-size: 15.5px; color: var(--ink-soft); line-height: 1.6; }
+  .lede b { color: var(--ink); }
+
+  /* SECTION */
+  section { margin: 64px 0; scroll-margin-top: 64px; }
+  .sec-head { display: grid; grid-template-columns: 56px 1fr; align-items: baseline; gap: 16px; border-bottom: 1px solid var(--ink); padding-bottom: 8px; margin-bottom: 22px; }
+  .sec-num { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--rust); }
+  .sec-title { font-family: 'IBM Plex Serif', serif; font-size: 23px; font-weight: 600; letter-spacing: -0.005em; }
+  .sec-intro { max-width: 880px; color: var(--ink-soft); font-size: 14.5px; margin-bottom: 24px; line-height: 1.6; }
+  .sec-intro b { color: var(--ink); }
+
+  h3.sub { font-family: 'IBM Plex Serif', serif; font-size: 17px; font-weight: 600; margin: 28px 0 12px; color: var(--ink); }
+
+  /* TABLES */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--ink); margin-bottom: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--paper); }
+  thead th {
+    background: var(--ink); color: var(--paper);
+    font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase;
+    font-weight: 500; text-align: left; padding: 9px 12px; vertical-align: bottom; line-height: 1.3;
+  }
+  tbody td { padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; line-height: 1.45; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:nth-child(even) { background: rgba(234,228,214,0.4); }
+  td.mono, th.mono { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+  .num { font-family: 'IBM Plex Mono', monospace; font-weight: 500; white-space: nowrap; }
+  .num.pos { color: var(--green); }
+  .num.neg { color: var(--brick); }
+  .num.key { color: var(--rust); }
+  .note { font-size: 12px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; letter-spacing: 0.02em; margin-bottom: 28px; }
+  caption { caption-side: top; text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); padding: 8px 0; letter-spacing: 0.04em; }
+
+  /* BADGES */
+  .b { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 6px; border: 1px solid; line-height: 1.3; white-space: nowrap; }
+  .b.done { color: var(--green); border-color: var(--green); }
+  .b.partial { color: var(--amber); border-color: var(--amber); }
+  .b.fail { color: var(--brick); border-color: var(--brick); }
+  .b.running { color: var(--blue); border-color: var(--blue); }
+  .b.ink { color: var(--ink); border-color: var(--ink); }
+  .b.rust { color: var(--rust); border-color: var(--rust); }
+
+  /* VERSION CARDS */
+  .ver-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--ink); border: 1px solid var(--ink); }
+  .ver-card { background: var(--paper); padding: 16px 18px 18px; }
+  .ver-card .vc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .ver-card .vc-name { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: var(--ink); }
+  .ver-card .vc-alias { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--rust); }
+  .ver-card .vc-body { font-size: 13px; color: var(--ink-soft); line-height: 1.5; margin-bottom: 10px; }
+  .ver-card .vc-meta { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink); padding-top: 8px; border-top: 1px dashed var(--rule); line-height: 1.7; }
+  .ver-card .vc-meta span { color: var(--muted); }
+
+  /* CALLOUT */
+  .callout { border: 1px solid var(--ink); border-left: 4px solid var(--rust); background: var(--paper); padding: 16px 20px; margin: 16px 0; }
+  .callout.warn { border-left-color: var(--brick); }
+  .callout .co-tag { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--rust); margin-bottom: 8px; }
+  .callout.warn .co-tag { color: var(--brick); }
+  .callout p { font-size: 13.5px; color: var(--ink-soft); line-height: 1.55; margin-bottom: 8px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout b { color: var(--ink); }
+  .callout code { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; background: var(--paper-2); padding: 1px 5px; }
+
+  /* DEFINITION ROWS */
+  .map-row { display: grid; grid-template-columns: 220px 1fr; gap: 0; border: 1px solid var(--ink); margin-bottom: -1px; }
+  .map-row > div { padding: 12px 16px; }
+  .map-row .mr-key { background: var(--ink); color: var(--paper); font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; font-weight: 500; display: flex; align-items: center; }
+  .map-row .mr-val { font-size: 13.5px; color: var(--ink-soft); line-height: 1.5; }
+  .map-row .mr-val b { color: var(--ink); }
+  .map-row .mr-val code { font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: var(--paper-2); padding: 1px 5px; }
+
+  code.inline { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; background: var(--paper-2); padding: 1px 5px; }
+  a.ref { color: var(--rust); text-decoration: none; border-bottom: 1px dotted var(--rust); }
+  a.ref:hover { color: var(--ink); }
+
+  footer { margin-top: 64px; padding-top: 20px; border-top: 2px solid var(--ink); display: grid; grid-template-columns: 1fr auto; gap: 24px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); line-height: 1.7; }
+  footer b { color: var(--ink); }
+  footer a { color: var(--rust); text-decoration: none; border-bottom: 1px dotted var(--rust); }
+
+  @media (max-width: 980px) {
+    .sheet { padding: 0 20px 60px; }
+    nav.topnav { margin: 0 -20px 28px; padding: 10px 20px; }
+    h1 { font-size: 26px; }
+    .ver-grid { grid-template-columns: 1fr; }
+    .map-row { grid-template-columns: 1fr; }
+    .map-row .mr-key { padding: 8px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <nav class="topnav">
+    <div class="artswitch">
+      <a href="thesis_graph.html"><span class="at-t">Граф работы</span><span class="at-d">обзор · уровни · эксперименты →</span></a>
+      <span class="cur"><span class="at-t">Карта экспериментов</span><span class="at-d">● вы здесь · расшифровка чисел · версии · матчеры</span></span>
+      <a href="verified_numbers.html"><span class="at-t">Верифицированные числа</span><span class="at-d">единый матчер · подтверждено →</span></a>
+    </div>
+    <div class="anchors">
+      <a href="#how">Как читать числа</a>
+      <a href="#versions">Версии агента</a>
+      <a href="#tiers">Уровни / Tier / режимы</a>
+      <a href="#matchers">Матчеры</a>
+      <a href="#master">Мастер-таблица чисел</a>
+      <a href="#discrepancies">Расхождения</a>
+      <a href="#campaigns">Две кампании</a>
+      <a href="#datasets">Корпусы</a>
+    </div>
+  </nav>
+
+  <header class="head">
+    <div class="eyebrow">Разъясняющий слой к ВКР · текст работы заморожен · v1 · 28.05.2026</div>
+    <h1>Карта экспериментов: расшифровка <em>всех чисел</em>, версий агента и уровней методики</h1>
+    <p class="lede">Текст диссертации зафиксирован, и в нём один и тот же артефакт в разных местах называется по-разному (<b>baseline / agent_v1 / agent_v2 / v2 / v2.1 / Цикл 1 / +v16</b>), а одно и то же число точности встречается в нескольких значениях из-за разного <b>backbone</b>, <b>режима прогона</b> и <b>сопоставителя</b>. Эта страница — внешний разъясняющий слой: она не меняет результатов, а делает их прослеживаемыми. Каждое число привязано к источнику в тексте (§/таблица/приложение) и к артефакту в <code class="inline">reports/</code>.</p>
+  </header>
+
+  <!-- ============ HOW TO READ ============ -->
+  <section id="how">
+    <div class="sec-head"><div class="sec-num">§ A</div><div class="sec-title">Как читать любое число из работы — четыре координаты</div></div>
+    <p class="sec-intro">Точность/полнота агента не имеют смысла без четырёх координат. Прежде чем сравнивать два числа, убедитесь, что у них совпадают все четыре — иначе вы сравниваете разные вещи.</p>
+
+    <div class="map-row"><div class="mr-key">1 · Backbone (модель)</div><div class="mr-val">Какая опорная модель генерировала замечания. <b>GigaChat-2-Max</b> — на нём замерены витринные числа Цикла 1 (Табл. 3.6, § 3.7). <b>Qwen-3-5</b> — на нём выкат в прод и все валидационные числа <code>v2.1</code> (ablation Табл. 4.4, bootstrap, v6). Разница backbone ≈ +6,4…+10,7 п.п. точности.</div></div>
+    <div class="map-row"><div class="mr-key">2 · Режим прогона (Tier)</div><div class="mr-val"><b>juror</b> (промпт+diff) → <b>juror+tools</b> (+ чтение файлов) → <b>full-pipeline</b> (реальный под, весь конвейер). Это вертикальная шкала внутри <b>уровня 1</b> методики. В рабочих артефактах те же режимы зовутся <code>Tier 2a / Tier 2b / Tier 3</code> — см. <a class="ref" href="#tiers">§ C</a>.</div></div>
+    <div class="map-row"><div class="mr-key">3 · Сопоставитель (matcher)</div><div class="mr-val"><b>LLM-судья</b> (Claude Opus 4.7) — основной, все витринные таблицы. <b>Классический</b> (line±3 + embedding≥0,75) — только в Приложении 2 (для скорости bootstrap). Классический завышает точность в <span class="num key">2,5–8×</span> — поэтому числа Приложения 2 НЕ сравнимы напрямую с основными.</div></div>
+    <div class="map-row"><div class="mr-key">4 · Корпус (dataset)</div><div class="mr-val"><b>v5</b> (52 PR) — основной. <b>v3</b> (29 PR) — под-корпус/мини-эталон. <b>v6</b> (15 PR) — слабо-отложенная выборка для теста генерализации. <b>n меняет значимость</b>: один и тот же ΔP значим на v3 (p=0,025) и не значим на v5 (p=0,087).</div></div>
+
+    <div class="callout">
+      <div class="co-tag">Правило сравнения</div>
+      <p><b>0,124 ≠ 0,118 ≠ 0,145 ≠ 0,045</b> — это не четыре разных baseline, а ОДИН baseline rewAI 3.6.1 в четырёх системах координат. Полная расшифровка — в <a class="ref" href="#discrepancies">§ F «Расхождения»</a>.</p>
+    </div>
+  </section>
+
+  <!-- ============ VERSIONS ============ -->
+  <section id="versions">
+    <div class="sec-head"><div class="sec-num">§ B</div><div class="sec-title">Версии агента — что есть что</div></div>
+    <p class="sec-intro">Семь имён, четыре из которых указывают на по сути один пакет улучшений (M1–M6), но в разных ролях: эпизод цикла, артефакт-спека, версия промптов, патч-ревизия. Плюс две тупиковые ветки (v1, v1.1) и deploy-слой (v16).</p>
+
+    <div class="ver-grid">
+      <div class="ver-card">
+        <div class="vc-head"><span class="vc-name">baseline</span><span class="b ink">точка отсчёта</span></div>
+        <div class="vc-body"><b>rewAI 3.6.1</b> в исходном виде: оригинальные промпты <code class="inline">ReviewFirstViewPrompt</code> / <code class="inline">ReviewDetailedPrompt</code>. Начальное состояние для шага «измерить».</div>
+        <div class="vc-meta"><span>backbone:</span> GigaChat-2-Max<br><span>juror P:</span> FV 0,124 · Det 0,068<br><span>источник:</span> Табл. 3.1</div>
+      </div>
+
+      <div class="ver-card">
+        <div class="vc-head"><span class="vc-name">agent_v1</span><span class="b fail">тупик · урок</span></div>
+        <div class="vc-body">Предварительная «полевая проба» (апрель): эвристические мод-ции — расш. роль, стилевой фильтр, рефлексия, порог уверенности. Без формального вывода из литературы. <code class="inline">SPEC_v1.md</code>.</div>
+        <div class="vc-meta"><span>juror:</span> +9 п.п. P (видимый рост)<br><span>full-pipeline:</span> −43% P, −31% R <span style="color:var(--brick)">регресс</span><br><span>источник:</span> § 3.5</div>
+      </div>
+
+      <div class="ver-card">
+        <div class="vc-head"><span class="vc-name">agent_v1.1</span><span class="b fail">не выкачен</span></div>
+        <div class="vc-body">v1 + ROC-калиброванный порог уверенности 0,75. Изолированная проверка гипотезы H2 (порог лучше хардкода).</div>
+        <div class="vc-meta"><span>результат:</span> теряет precision-значимость, режет recall<br><span>решение:</span> в прод НЕ идёт<br><span>источник:</span> reports/W18_3i_v1_1_metrics.md</div>
+      </div>
+
+      <div class="ver-card">
+        <div class="vc-head"><span class="vc-name">agent_v2 / «v2»</span><span class="b done">основной пакет</span></div>
+        <div class="vc-body">Формально выведенный пакет <b>M1–M6</b> (Persona, Context Manager, Template, Recipe-калибровка, Pipeline-преамбула, Category rigor) из ETGPO + Promptimizer + Vanderbilt. <code class="inline">SPEC.md</code>, дата 2026-05-19. Промпты <code class="inline">first_view_v2.md</code>, <code class="inline">detailed_review_v2.md</code>.</div>
+        <div class="vc-meta"><span>эффект v2 на GigaChat:</span> +5,3 п.п. P<br><span>источник:</span> § 3.6, стр. 334/458</div>
+      </div>
+
+      <div class="ver-card">
+        <div class="vc-head"><span class="vc-name">v2.1</span><span class="b partial">валидационная ревизия</span></div>
+        <div class="vc-body">Финальная точечная ревизия пакета v2, на которой выполнены <b>чистые rerun'ы и ablation</b> при <b>константном backbone Qwen-3-5</b> (чтобы изолировать вклад промпта). Это та версия, что фигурирует во всех числах с меткой <code class="inline">v2.1</code>.</div>
+        <div class="vc-meta"><span>juror Qwen P:</span> 0,136<br><span>появляется:</span> Табл. 4.4, угрозы 10 и 21, сноска 3.6<br><span>источник:</span> § 4.4</div>
+      </div>
+
+      <div class="ver-card">
+        <div class="vc-head"><span class="vc-name">«Цикл 1»</span><span class="b rust">метка эпизода</span></div>
+        <div class="vc-body">Это НЕ отдельная версия, а <b>название эпизода</b> цикла «измерить→диагностировать→улучшить→измерить». Витринные таблицы подписаны «Цикл 1» и замерены на <b>GigaChat-2-Max</b> + промпты M1–M6.</div>
+        <div class="vc-meta"><span>juror FV:</span> 0,124→0,177 (+43%)<br><span>full-pipeline:</span> +47% P / −22% R<br><span>источник:</span> Табл. 3.6, § 3.7</div>
+      </div>
+
+      <div class="ver-card">
+        <div class="vc-head"><span class="vc-name">+v16</span><span class="b ink">deploy-слой</span></div>
+        <div class="vc-body">Бандл снижения UX-шума на стороне развёртывания (вкл. <code class="inline">BotInlineDeduplicator</code>), <code class="inline">bundle.v2-v16.jar</code>. Это <b>не версия промптов</b>, а компонент конвейера. Именно он подавляет TP в benchmark-режиме (угроза 6).</div>
+        <div class="vc-meta"><span>прод:</span> выкат с v2 17.05.2026<br><span>эффект в benchmark:</span> ≈2× подавление TP<br><span>источник:</span> § 4.3.1 угр. 6, Прил. 4</div>
+      </div>
+
+      <div class="ver-card">
+        <div class="vc-head"><span class="vc-name">прод-конфиг</span><span class="b done">в эксплуатации</span></div>
+        <div class="vc-body">Текущая промышленная конфигурация: <b>Qwen-3-5 + v2-промпты + v16-бандл</b>. Это и есть baseline новой волны опроса W2.</div>
+        <div class="vc-meta"><span>выкат:</span> 17.05.2026 (helm REV 38)<br><span>cleanup:</span> 25.05 (:3.7.13, REV 41)<br><span>backbone:</span> Qwen-3-5 (vLLM, внутр. периметр)</div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="co-tag">Один пакет — четыре имени</div>
+      <p><b>«Цикл 1» = agent_v2 = «v2»/«v2.1» = пакет M1–M6</b> — это один и тот же набор улучшений промптов. Различаются они только <b>ролью имени</b> (эпизод / артефакт / версия / патч) и <b>backbone, на котором замерены</b> (Цикл 1 → GigaChat; v2.1 → Qwen). В тексте ВКР это нигде не сведено в одну фразу — отсюда ощущение «почему нет таблиц с v2.1».</p>
+    </div>
+  </section>
+
+  <!-- ============ TIERS / LEVELS ============ -->
+  <section id="tiers">
+    <div class="sec-head"><div class="sec-num">§ C</div><div class="sec-title">Уровни методики ≠ Tier ≠ режимы прогона</div></div>
+    <p class="sec-intro">Самая частая путаница работы. Слово «уровень» и слово «Tier» означают <b>две перпендикулярные оси</b>, а в рабочих артефактах «Tier» используется ещё и в третьем смысле (охват моделей в бенче).</p>
+
+    <h3 class="sub">Ось 1 — Уровни методики (горизонтальная, по типу сигнала)</h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Уровень</th><th>Что измеряет</th><th>Метрики</th><th>Горизонт</th><th>Статус в ВКР</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Уровень 1 · Quality</td><td>качество замечаний на эталонном корпусе (offline)</td><td>P · R · F1 · FPR · sev-accuracy</td><td>часы</td><td><span class="b done">полностью</span></td></tr>
+        <tr><td class="mono">Уровень 2 · Trust</td><td>ожидания доверия пользователей (опрос)</td><td>HCT/TIAS-informed, 17 вопросов</td><td>недели</td><td><span class="b partial">W1 + W2</span></td></tr>
+        <tr><td class="mono">Уровень 3 · Process</td><td>влияние на процесс разработки</td><td>DORA · SPACE · DevEx</td><td>3–6 мес.</td><td><span class="b partial">индикативно</span></td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Решение go/no-go о выкатке принимается по уровню 1 (единственный доступный ex ante). Уровни 2 и 3 — post-hoc валидация.</p>
+
+    <h3 class="sub">Ось 2 — Режимы прогона = «Tier» в артефактах (вертикальная, внутри уровня 1)</h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Режим (ВКР § 2.5)</th><th>«Tier» в reports/harness</th><th>Что включено</th><th>Где замерен</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">juror</td><td class="mono">Tier 1 / Tier 2a</td><td>промпт + diff, без tools, без постобработки</td><td>§ 3.1, 3.3, 3.6.3</td></tr>
+        <tr><td class="mono">juror+tools</td><td class="mono">Tier 2b</td><td>+ чтение файлов (perfile prefetch full content)</td><td>§ 3.7.1</td></tr>
+        <tr><td class="mono">full-pipeline</td><td class="mono">Tier 3</td><td>реальный под: Kafka, оркестратор, все подпроцессоры, дедуп, фильтр, публикация</td><td>§ 3.7.2</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="callout warn">
+      <div class="co-tag">Осторожно: «Tier» перегружен</div>
+      <p>В <code>reports/W18_3g</code> «<b>Tier 1 / Tier 1.5</b>» означает НЕ режим прогона, а <b>охват моделей в межмодельном бенче</b> (Tier 1 = 8 моделей, Tier 1.5 = 6 моделей без Qwen/DeepSeek). Это юзабилити-решение по бюджету прогона, отдельное от режимов juror/tools/pipeline. В тексте ВКР слово «Tier» сознательно заменено на «режим прогона уровня 1», чтобы не путать с «уровнями методики».</p>
+      <p><b>Правило:</b> «уровень N» → ось типа сигнала (Quality/Trust/Process); «Tier 2a/2b/3» → ось режима прогона; «Tier 1/1.5» в бенче моделей → охват выборки моделей.</p>
+    </div>
+  </section>
+
+  <!-- ============ MATCHERS ============ -->
+  <section id="matchers">
+    <div class="sec-head"><div class="sec-num">§ D</div><div class="sec-title">Сопоставители — почему один агент даёт разные числа</div></div>
+    <p class="sec-intro">Точность зависит от того, <b>как</b> замечание агента признаётся совпавшим с эталонным. Три поколения сопоставителей дают радикально разные числа на одном и том же прогоне (Табл. 3.2).</p>
+    <div class="tbl-wrap"><table>
+      <caption>Один и тот же baseline-прогон rewAI 3.6.1, три сопоставителя (Табл. 3.2)</caption>
+      <thead><tr><th>Поколение</th><th>Принцип</th><th class="num">Точность</th><th class="num">Полнота</th><th class="num">F1</th><th>Где используется</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Строковый</td><td>совпадение по номеру строки (±tolerance)</td><td class="num">0,68</td><td class="num">0,71</td><td class="num">0,69</td><td>—</td></tr>
+        <tr><td class="mono">Строковый+embedding</td><td>+ косинус ≥ 0,75</td><td class="num">0,52</td><td class="num">0,55</td><td class="num">0,53</td><td>Приложение 2 (bootstrap)</td></tr>
+        <tr><td class="mono">LLM-судья</td><td>Claude Opus 4.7 о семантич. эквивалентности, с защитой от смещений</td><td class="num key">0,12</td><td class="num key">0,21</td><td class="num key">0,15</td><td><b>основной — все витринные таблицы</b></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn">
+      <div class="co-tag">Ключевой момент</div>
+      <p>Классические сопоставители <b>завышают точность в 2,5–8×</b> из-за случайных совпадений номеров строк. Поэтому числа из <b>Приложения 2</b> (классический matcher: baseline juror P=0,145, agent_v1 juror P=0,280) <b>нельзя сравнивать</b> с числами основных таблиц (LLM-судья: baseline juror P=0,124, agent_v1 juror P=0,214). Приложение 2 существует только ради <b>относительных дельт и ширины CI</b>, а не абсолютных значений — это явно оговорено в самом приложении.</p>
+    </div>
+  </section>
+
+  <!-- ============ MASTER TABLE ============ -->
+  <section id="master">
+    <div class="sec-head"><div class="sec-num">§ E</div><div class="sec-title">Мастер-таблица — каждое число с провенансом</div></div>
+    <p class="sec-intro">Все ключевые количественные результаты работы в одной таблице. Колонки <b>Backbone / Режим / Matcher / Корпус</b> — те самые четыре координаты из § A. Сравнивайте только строки, где они совпадают.</p>
+
+    <div class="tbl-wrap"><table>
+      <thead><tr>
+        <th>Что</th><th class="num">P</th><th class="num">R</th><th>Backbone</th><th>Режим</th><th>Matcher</th><th>Корпус</th><th>Источник</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Baseline FirstView</td><td class="num">0,124</td><td class="num">0,189</td><td class="mono">GigaChat-Max</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.1</td></tr>
+        <tr><td>Baseline Detailed</td><td class="num">0,068</td><td class="num">0,221</td><td class="mono">GigaChat-Max</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.1</td></tr>
+        <tr><td>Baseline (full-pipeline)</td><td class="num">0,118</td><td class="num">0,194</td><td class="mono">GigaChat-Max</td><td class="mono">full-pipe</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">§ 3.7.2</td></tr>
+        <tr><td>Baseline (juror+tools)</td><td class="num">0,031</td><td class="num">—</td><td class="mono">GigaChat-Max</td><td class="mono">juror+tools</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">§ 3.7.1</td></tr>
+        <tr><td>Baseline juror <span class="b ink">класс.</span></td><td class="num">0,145</td><td class="num">0,117</td><td class="mono">GigaChat-Max</td><td class="mono">juror</td><td class="mono">класс.</td><td class="mono">v5</td><td class="mono">Прил. 2 (П2.1)</td></tr>
+        <tr><td>Baseline full <span class="b ink">bootstrap</span></td><td class="num">0,045</td><td class="num">—</td><td class="mono">GigaChat-Max</td><td class="mono">full-pipe</td><td class="mono">LLM-cached</td><td class="mono">v5</td><td class="mono">угроза 21</td></tr>
+
+        <tr><td colspan="8" style="background:var(--paper-2); font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-soft);">Межмодельное сравнение · FirstView · juror · LLM-судья · v5 (Табл. 3.4)</td></tr>
+        <tr><td>Qwen-3-5</td><td class="num key">0,231</td><td class="num">0,232</td><td class="mono">Qwen-3-5</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.4</td></tr>
+        <tr><td>Claude Opus 4.7</td><td class="num">0,217</td><td class="num">0,283</td><td class="mono">Claude</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.4</td></tr>
+        <tr><td>Codex GPT-5</td><td class="num">0,189</td><td class="num">0,251</td><td class="mono">Codex</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.4</td></tr>
+        <tr><td>DeepSeek-V4</td><td class="num">0,178</td><td class="num">0,225</td><td class="mono">DeepSeek</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.4</td></tr>
+        <tr><td>GLM-4.6</td><td class="num">0,165</td><td class="num">0,198</td><td class="mono">GLM-4.6</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.4</td></tr>
+        <tr><td>GigaChat-2-Max</td><td class="num">0,124</td><td class="num">0,189</td><td class="mono">GigaChat-Max</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.4</td></tr>
+        <tr><td>GigaChat-2-Pro</td><td class="num">0,118</td><td class="num">0,177</td><td class="mono">GigaChat-Pro</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.4</td></tr>
+
+        <tr><td colspan="8" style="background:var(--paper-2); font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-soft);">Цикл 1 (M1–M6) · GigaChat · LLM-судья · v5 (Табл. 3.6, § 3.7)</td></tr>
+        <tr><td>Цикл 1 FirstView</td><td class="num pos">0,177</td><td class="num">0,191</td><td class="mono">GigaChat-Max</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.6 · +43%</td></tr>
+        <tr><td>Цикл 1 Detailed</td><td class="num pos">0,097</td><td class="num">0,217</td><td class="mono">GigaChat-Max</td><td class="mono">juror</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">Табл. 3.6 · +42%</td></tr>
+        <tr><td>Цикл 1 (juror+tools)</td><td class="num pos">0,094</td><td class="num">0,073</td><td class="mono">GigaChat-Max</td><td class="mono">juror+tools</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">§ 3.7.1</td></tr>
+        <tr><td>Цикл 1 full-pipe (полное окно)</td><td class="num pos">0,173</td><td class="num neg">0,152</td><td class="mono">GigaChat-Max</td><td class="mono">full-pipe</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">§ 3.7.2 · +47% / −22%</td></tr>
+        <tr><td>Цикл 1 full-pipe (окно 300 с)</td><td class="num pos">0,210</td><td class="num neg">0,130</td><td class="mono">GigaChat-Max</td><td class="mono">full-pipe</td><td class="mono">LLM</td><td class="mono">v5</td><td class="mono">§ 3.7.2 · +78% (артефакт)</td></tr>
+
+        <tr><td colspan="8" style="background:var(--paper-2); font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-soft);">Ablation v2.1 · Qwen константный backbone · LLM-cached · v5 (Табл. 4.4)</td></tr>
+        <tr><td>«v1» (original FirstView)*</td><td class="num">0,097</td><td class="num">0,066</td><td class="mono">Qwen-3-5</td><td class="mono">juror</td><td class="mono">LLM-cached</td><td class="mono">v5</td><td class="mono">Табл. 4.4</td></tr>
+        <tr><td>v2.1 − (M3+M6) = M1,2,4,5</td><td class="num">0,150</td><td class="num">0,133</td><td class="mono">Qwen-3-5</td><td class="mono">juror</td><td class="mono">LLM-cached</td><td class="mono">v5</td><td class="mono">Табл. 4.4 · +0,053</td></tr>
+        <tr><td>v2.1 − M3</td><td class="num">0,127</td><td class="num">0,097</td><td class="mono">Qwen-3-5</td><td class="mono">juror</td><td class="mono">LLM-cached</td><td class="mono">v5</td><td class="mono">Табл. 4.4 · +0,030</td></tr>
+        <tr><td>v2.1 − M6</td><td class="num">0,108</td><td class="num">0,082</td><td class="mono">Qwen-3-5</td><td class="mono">juror</td><td class="mono">LLM-cached</td><td class="mono">v5</td><td class="mono">Табл. 4.4 · +0,011</td></tr>
+        <tr><td>v2.1 full (M1–M6)</td><td class="num">0,136</td><td class="num">0,107</td><td class="mono">Qwen-3-5</td><td class="mono">juror</td><td class="mono">LLM-cached</td><td class="mono">v5</td><td class="mono">Табл. 4.4 · +0,039</td></tr>
+
+        <tr><td colspan="8" style="background:var(--paper-2); font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-soft);">Генерализация v2.1 · Qwen · v6 holdout (угроза 10)</td></tr>
+        <tr><td>v6: v1 → v2.1</td><td class="num neg">0,250 → 0,208</td><td class="num">—</td><td class="mono">Qwen-3-5</td><td class="mono">juror</td><td class="mono">LLM-cached</td><td class="mono">v6 (15 PR)</td><td class="mono">угр. 10 · ΔP=−0,042</td></tr>
+        <tr><td>v5: v1 → v2.1 (для сравнения)</td><td class="num pos">0,097 → 0,136</td><td class="num">—</td><td class="mono">Qwen-3-5</td><td class="mono">juror</td><td class="mono">LLM-cached</td><td class="mono">v5</td><td class="mono">угр. 10 · ΔP=+0,039</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">* «v1» в Табл. 4.4 (P=0,097) = agent_v1 на Qwen в кросс-модельной кампании (совпадает с <code class="inline">crossmodel-qwen-v1</code>). Это другая шкала, чем Табл. 3.4 — см. § F и § H.</p>
+
+    <h3 class="sub">Качественные / методологические числа (вне P/R агента)</h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Метрика</th><th class="num">Значение</th><th>Что значит</th><th>Источник</th></tr></thead>
+      <tbody>
+        <tr><td>Каппа Флейсса (тройное судейство)</td><td class="num key">0,741</td><td>согласие LLM-жюри на v5 (substantial); v3 = 0,727</td><td class="mono">§ 2.3</td></tr>
+        <tr><td>Декомпозиция прироста</td><td class="num">content 135% / format −35%</td><td>content-эффект M1,2,4,5 доминирует; M3+M6 формат сами по себе не повышают P</td><td class="mono">§ 4.4</td></tr>
+        <tr><td>Cross-judge κ̄ (Claude↔Codex)</td><td class="num">0,782</td><td>устойчивость выводов к выбору судьи; |ΔP|&lt;0,025</td><td class="mono">§ 3.6.5</td></tr>
+        <tr><td>Калибровка судьи</td><td class="num">3 / 4 теста</td><td>re-run 0,85 · order 5% · adv 10/10 · RU↔EN 0,80 (под порогом)</td><td class="mono">§ 3.6.4</td></tr>
+        <tr><td>Self-arbitration κ (self↔jury)</td><td class="num">0,478</td><td>single-rater внешняя проверка (moderate); 0 несогласий в FP-сторону</td><td class="mono">§ 4.3.3 угр.17</td></tr>
+        <tr><td>Severity accuracy</td><td class="num">0,52 → 0,68</td><td>точность серьёзности baseline → Цикл 1 (FirstView)</td><td class="mono">Табл. 3.1, § 3.6.3</td></tr>
+        <tr><td>ragSearch usage</td><td class="num">4 / 196 (≈2%)</td><td>модуль pgvector фактически не используется</td><td class="mono">§ 3.4</td></tr>
+        <tr><td>Tool-call fail rate</td><td class="num">≈6,7%</td><td>доля неуспешных вызовов инструментов на v5</td><td class="mono">§ 1.3.3</td></tr>
+        <tr><td>Feedback parser loss</td><td class="num neg">99,8%</td><td>689 событий → 1 ответ + 3 реакции корректно атрибутированы</td><td class="mono">§ 4.3.3 угр.16</td></tr>
+        <tr><td>ΔP(v2.1−v1) значимость</td><td class="num">v5 p=0,087 / v3 p=0,025</td><td>один эффект значим на v3 (n=29), не значим на v5 (n=52) — вопрос мощности</td><td class="mono">сноска 3.6</td></tr>
+        <tr><td>MDE опроса W1</td><td class="num">1,2–1,5 балла</td><td>минимальный детектируемый сдвиг при n=7 — пилот, не репрезентативно</td><td class="mono">§ 2.6, угр.20</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ============ DISCREPANCIES ============ -->
+  <section id="discrepancies">
+    <div class="sec-head"><div class="sec-num">§ F</div><div class="sec-title">Известные расхождения — и как их читать</div></div>
+    <p class="sec-intro">Места, где одно и то же на первый взгляд число выглядит противоречиво. Все, кроме последнего, объясняются координатами из § A; последнее — честно открытый вопрос провенанса.</p>
+
+    <div class="callout">
+      <div class="co-tag">Расхождение 1 — «четыре baseline»</div>
+      <p><b>0,124 / 0,118 / 0,145 / 0,045</b> — это ОДИН baseline rewAI 3.6.1:<br>
+      • <code>0,124</code> = juror · LLM-судья (Табл. 3.1) — витринное;<br>
+      • <code>0,118</code> = full-pipeline · LLM-судья (§ 3.7.2) — другой режим;<br>
+      • <code>0,145</code> = juror · <b>классический</b> matcher (Прил. 2) — другой сопоставитель;<br>
+      • <code>0,045</code> = full-pipeline · LLM-cached в bootstrap (угроза 21) — другой режим+matcher.<br>
+      Все четыре корректны в своих координатах.</p>
+    </div>
+
+    <div class="callout">
+      <div class="co-tag">Расхождение 2 — «+43% или +47%?»</div>
+      <p>Оба верны, разные режимы. <b>+43%</b> — прирост точности FirstView в <b>juror</b> (Табл. 3.6). <b>+47%</b> — прирост на <b>full-pipeline</b> в полном окне (§ 3.7.2). Ещё есть <b>+78%</b> — full-pipeline в окне 300 с, но из них ≈31% относительного прироста — артефакт отсечения медленных запросов, не вклад промптов (угроза 3). Основной заявляемый результат — <b>+47%</b>.</p>
+    </div>
+
+    <div class="callout">
+      <div class="co-tag">Расхождение 3 — «v2.1 P=0,136, а Цикл 1 P=0,177?»</div>
+      <p>Разный backbone. <b>Цикл 1 = 0,177</b> на <b>GigaChat-2-Max</b> (Табл. 3.6). <b>v2.1 = 0,136</b> на <b>Qwen-3-5</b> при константном backbone для ablation (Табл. 4.4). Это один пакет промптов, замеренный на двух разных моделях с разными целями (витрина vs изоляция prompt-эффекта).</p>
+    </div>
+
+    <div class="callout">
+      <div class="co-tag">Расхождение 4 — метка «v1» перегружена · РАЗРЕШЕНО</div>
+      <p>«v1» в разных местах означает разное: в § 3.5 — это <b>agent_v1</b> (эвристический пакет) на основной шкале; в Табл. 4.4 строка «v1 (FirstView original)» — это agent_v1, но замеренный в <b>другой кампании</b>.</p>
+      <p><b>Разрешено сверкой по <code>reports/</code>:</b> строка Табл. 4.4 «v1» (P=0,0970, R=0,0663) <b>в точности совпадает</b> с <code>llm_judge_crossmodel_qwen-3-5_v1</code> (0,09701 / 0,0663). То есть вся Табл. 4.4 (ablation) лежит на <b>кросс-модельной шкале</b>, а не на шкале Табл. 3.4/3.6. Поэтому «0,097 на Qwen» и «0,231 на Qwen» — не противоречие, а <b>два разных измерительных прогона</b> под одной моделью.</p>
+      <p>Разброс «v1»: <code>0,214</code> (GigaChat/основная/§ 3.5) · <code>0,097</code> (Qwen/кросс-модельная/Табл. 4.4) · <code>0,280</code> (классич. matcher/Прил. 2) — каждое корректно в своей кампании+matcher. Полный разбор двух кампаний — в <a class="ref" href="#campaigns">§ H</a>.</p>
+    </div>
+  </section>
+
+  <!-- ============ CAMPAIGNS ============ -->
+  <section id="campaigns">
+    <div class="sec-head"><div class="sec-num">§ H</div><div class="sec-title">Две кампании замера — почему абсолютные уровни разные</div></div>
+    <p class="sec-intro">Главная ловушка при сравнении чисел между таблицами: результаты получены в <b>двух разных измерительных кампаниях</b> с разными абсолютными уровнями (одна читается в ~2,5× выше другой). Сравнивать точность можно только <b>внутри одной кампании</b>.</p>
+
+    <div class="tbl-wrap"><table>
+      <caption>Один и тот же baseline/прирост на двух шкалах — НЕ сравнивать между столбцами</caption>
+      <thead><tr><th>Модель / промпты</th><th class="num">«Основная» кампания</th><th class="num">«Кросс-модельная» кампания</th></tr></thead>
+      <tbody>
+        <tr><td>GigaChat-2-Max · original</td><td class="num">0,124 <span class="note" style="margin:0">Табл. 3.4</span></td><td class="num">0,035 <span class="note" style="margin:0">crossmodel json</span></td></tr>
+        <tr><td>Qwen-3-5 · original</td><td class="num">0,231 <span class="note" style="margin:0">Табл. 3.4</span></td><td class="num">0,090 <span class="note" style="margin:0">crossmodel json</span></td></tr>
+        <tr><td>GigaChat-2-Max · v2 (M1–M6)</td><td class="num">0,177 <span class="note" style="margin:0">Табл. 3.6 «Цикл 1»</span></td><td class="num">0,033 <span class="note" style="margin:0">crossmodel json</span></td></tr>
+        <tr><td>Qwen-3-5 · v2 / v2.1</td><td class="num">— <span class="note" style="margin:0">не замерен</span></td><td class="num key">0,130 / 0,136 <span class="note" style="margin:0">crossmodel / Табл. 4.4</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="callout warn">
+      <div class="co-tag">Главный вывод § H — «GigaChat лучше Qwen» НЕВЕРНО</div>
+      <p>Кажущееся «Цикл 1 GigaChat 0,177 &gt; v2.1 Qwen 0,136» — это сравнение <b>через границу кампаний</b> (основная vs кросс-модельная), оно недопустимо. Честный head-to-head <b>внутри</b> кросс-модельной кампании (juror, тот же matcher):</p>
+      <p style="font-family:'IBM Plex Mono',monospace; font-size:12.5px;">original: Qwen <b>0,090</b> vs GigaChat 0,035 (×2,6) · v1: Qwen <b>0,097</b> vs 0,036 (×2,7) · v2: Qwen <b>0,130</b> vs 0,033 (×3,9)</p>
+      <p><b>Qwen бьёт GigaChat на каждой версии промптов и по точности, и по полноте.</b> GigaChat+v2 даёт 260 FP против 9 TP — захлёбывается шумом. Это <b>подтверждает</b> backbone-вывод работы, а не опровергает его. И <b>v16-дедуп тут ни при чём</b>: все числа — juror-режим, где дедупликатор не в цепочке (он работает только в full-pipeline).</p>
+    </div>
+    <p class="note">Источник head-to-head: <code>reports/llm_judge_crossmodel_{gigachat-2-max,qwen-3-5}_{original,v1,v2}_metrics.json</code>. Почему две кампании дают разные абсолютные уровни (вероятно perfile vs whole-diff / разный кэш судьи) — техническая деталь измерения; на относительный вывод Qwen &gt; GigaChat она не влияет.</p>
+  </section>
+
+  <!-- ============ DATASETS ============ -->
+  <section id="datasets">
+    <div class="sec-head"><div class="sec-num">§ G</div><div class="sec-title">Корпусы — v3 / v5 / v6 и что на них меряли</div></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Корпус</th><th class="num">PR</th><th class="num">Findings</th><th>Роль</th><th>Что на нём</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">v3</td><td class="num">29 / 12*</td><td class="num">47</td><td>ранний мини-эталон</td><td>отладка протокола судейства (κ=0,727); под-корпус для bootstrap (ΔP p=0,025)</td></tr>
+        <tr><td class="mono">v5</td><td class="num">52</td><td class="num">196</td><td><b>основной</b></td><td>baseline, межмодельное, Цикл 1, ablation, калибровка — почти всё</td></tr>
+        <tr><td class="mono">v6</td><td class="num">15</td><td class="num">13</td><td>слабо-отложенная</td><td>тест генерализации M1–M6 (отрицательный: ΔP=−0,042)</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">* v3 фигурирует и как 12 PR (мини-эталон судейства, 47 findings) и как 29 PR (под-корпус bootstrap) — это разные срезы под одним именем «v3».</p>
+    <h3 class="sub">Стратификация v5 (52 PR)</h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Язык</th><th>VCS</th><th>Размер</th><th>Тип</th></tr></thead>
+      <tbody><tr>
+        <td class="mono">Python 28 · Go 24</td>
+        <td class="mono">GitLab 31 · Bitbucket 21</td>
+        <td class="mono">&lt;100: 18 · 100–500: 22 · &gt;500: 12</td>
+        <td class="mono">feat 20 · fix 15 · refac 10 · test 7</td>
+      </tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>
+    <div>
+      <b>Карта экспериментов — v1 · 28.05.2026.</b> Внешний разъясняющий слой к ВКР, текст работы не изменяется.<br>
+      Парный визуальный артефакт: <a href="thesis_graph.html">thesis_graph.html</a> · машинно-читаемый граф: <a href="THESIS_GRAPH.md">THESIS_GRAPH.md</a>.<br>
+      Числа прослеживаются до <a href="../reports/">reports/</a> (агрегаты, pr_id анонимизированы) и обвязки <a href="../harness/">harness/</a> (Apache 2.0).
+    </div>
+    <div style="text-align:right;">
+      <b>Шатилов В. С.</b><br>
+      <b>ВШЭ Нижний Новгород · ИАД</b><br>
+      <b>Защита 09.06.2026</b>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

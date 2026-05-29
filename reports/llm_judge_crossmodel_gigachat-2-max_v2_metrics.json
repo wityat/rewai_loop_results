@@ -1,0 +1,457 @@
+{
+  "agent_id": "crossmodel-gigachat-2-max-v2",
+  "dataset_id": "main_v5",
+  "n_prs": 52,
+  "n_gt_defects": 196,
+  "n_agent_comments": 269,
+  "tp": 9,
+  "fp": 260,
+  "fn": 187,
+  "precision": 0.03345724907063197,
+  "recall": 0.04591836734693878,
+  "fpr": 0.966542750929368,
+  "severity_accuracy_strict": 0.7777777777777778,
+  "severity_mae": 0.2222222222222222,
+  "latency_p50_ms": null,
+  "latency_p95_ms": null,
+  "by_category": {
+    "UNCATEGORIZED": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0,
+      "fp": 260,
+      "fn": 0
+    },
+    "BUG": {
+      "precision": 1.0,
+      "recall": 0.02631578947368421,
+      "tp": 3,
+      "fp": 0,
+      "fn": 111
+    },
+    "TESTING": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 6
+    },
+    "CORRECTNESS": {
+      "precision": 1.0,
+      "recall": 0.08333333333333333,
+      "tp": 3,
+      "fp": 0,
+      "fn": 33
+    },
+    "ARCHITECTURE": {
+      "precision": 1.0,
+      "recall": 0.045454545454545456,
+      "tp": 1,
+      "fp": 0,
+      "fn": 21
+    },
+    "PERFORMANCE": {
+      "precision": 1.0,
+      "recall": 0.2,
+      "tp": 2,
+      "fp": 0,
+      "fn": 8
+    },
+    "SECURITY": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 8
+    }
+  },
+  "by_severity": {
+    "MINOR": {
+      "precision": 0.05504587155963303,
+      "recall": 0.04838709677419355,
+      "tp": 6,
+      "fp": 103,
+      "fn": 118
+    },
+    "INFO": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0,
+      "fp": 71,
+      "fn": 25
+    },
+    "MAJOR": {
+      "precision": 0.033707865168539325,
+      "recall": 0.06382978723404255,
+      "tp": 3,
+      "fp": 86,
+      "fn": 44
+    }
+  },
+  "by_pr": {
+    "pr-040": {
+      "tp": 0,
+      "fp": 58,
+      "fn": 1,
+      "n_agent_findings": 58,
+      "n_gt_defects": 1
+    },
+    "pr-041": {
+      "tp": 1,
+      "fp": 6,
+      "fn": 5,
+      "n_agent_findings": 7,
+      "n_gt_defects": 6
+    },
+    "pr-042": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 7,
+      "n_agent_findings": 6,
+      "n_gt_defects": 7
+    },
+    "pr-043": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0,
+      "n_agent_findings": 2,
+      "n_gt_defects": 0
+    },
+    "pr-044": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 3,
+      "n_agent_findings": 4,
+      "n_gt_defects": 3
+    },
+    "pr-045": {
+      "tp": 0,
+      "fp": 8,
+      "fn": 1,
+      "n_agent_findings": 8,
+      "n_gt_defects": 1
+    },
+    "pr-046": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 4,
+      "n_agent_findings": 2,
+      "n_gt_defects": 4
+    },
+    "pr-047": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "n_agent_findings": 0,
+      "n_gt_defects": 2
+    },
+    "pr-048": {
+      "tp": 0,
+      "fp": 35,
+      "fn": 5,
+      "n_agent_findings": 35,
+      "n_gt_defects": 5
+    },
+    "pr-049": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 0,
+      "n_agent_findings": 3,
+      "n_gt_defects": 1
+    },
+    "pr-050": {
+      "tp": 0,
+      "fp": 15,
+      "fn": 0,
+      "n_agent_findings": 15,
+      "n_gt_defects": 0
+    },
+    "pr-051": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "n_agent_findings": 0,
+      "n_gt_defects": 0
+    },
+    "pr-052": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4,
+      "n_agent_findings": 0,
+      "n_gt_defects": 4
+    },
+    "pr-029": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 3,
+      "n_agent_findings": 3,
+      "n_gt_defects": 4
+    },
+    "pr-030": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 16,
+      "n_agent_findings": 5,
+      "n_gt_defects": 16
+    },
+    "pr-031": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 12,
+      "n_agent_findings": 5,
+      "n_gt_defects": 12
+    },
+    "pr-032": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 7,
+      "n_agent_findings": 7,
+      "n_gt_defects": 7
+    },
+    "pr-033": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 12,
+      "n_agent_findings": 0,
+      "n_gt_defects": 12
+    },
+    "pr-034": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 10,
+      "n_agent_findings": 3,
+      "n_gt_defects": 10
+    },
+    "pr-035": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "n_agent_findings": 0,
+      "n_gt_defects": 0
+    },
+    "pr-036": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "n_agent_findings": 0,
+      "n_gt_defects": 3
+    },
+    "pr-037": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4,
+      "n_agent_findings": 0,
+      "n_gt_defects": 4
+    },
+    "pr-038": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 3,
+      "n_agent_findings": 3,
+      "n_gt_defects": 4
+    },
+    "pr-039": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "n_agent_findings": 0,
+      "n_gt_defects": 1
+    },
+    "pr-001": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 4,
+      "n_agent_findings": 9,
+      "n_gt_defects": 4
+    },
+    "pr-002": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0,
+      "n_agent_findings": 3,
+      "n_gt_defects": 0
+    },
+    "pr-003": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 1,
+      "n_agent_findings": 3,
+      "n_gt_defects": 2
+    },
+    "pr-004": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 9,
+      "n_agent_findings": 6,
+      "n_gt_defects": 9
+    },
+    "pr-005": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "n_agent_findings": 0,
+      "n_gt_defects": 0
+    },
+    "pr-006": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 12,
+      "n_agent_findings": 5,
+      "n_gt_defects": 12
+    },
+    "pr-007": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "n_agent_findings": 1,
+      "n_gt_defects": 0
+    },
+    "pr-008": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 2,
+      "n_agent_findings": 3,
+      "n_gt_defects": 2
+    },
+    "pr-009": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "n_agent_findings": 0,
+      "n_gt_defects": 2
+    },
+    "pr-010": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 3,
+      "n_agent_findings": 3,
+      "n_gt_defects": 3
+    },
+    "pr-011": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3,
+      "n_agent_findings": 2,
+      "n_gt_defects": 3
+    },
+    "pr-012": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 9,
+      "n_agent_findings": 4,
+      "n_gt_defects": 9
+    },
+    "pr-013": {
+      "tp": 0,
+      "fp": 13,
+      "fn": 1,
+      "n_agent_findings": 13,
+      "n_gt_defects": 1
+    },
+    "pr-014": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 9,
+      "n_agent_findings": 2,
+      "n_gt_defects": 9
+    },
+    "pr-015": {
+      "tp": 2,
+      "fp": 3,
+      "fn": 3,
+      "n_agent_findings": 5,
+      "n_gt_defects": 5
+    },
+    "pr-016": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 1,
+      "n_agent_findings": 3,
+      "n_gt_defects": 1
+    },
+    "pr-017": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0,
+      "n_agent_findings": 3,
+      "n_gt_defects": 0
+    },
+    "pr-018": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "n_agent_findings": 0,
+      "n_gt_defects": 3
+    },
+    "pr-019": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1,
+      "n_agent_findings": 2,
+      "n_gt_defects": 1
+    },
+    "pr-020": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1,
+      "n_agent_findings": 2,
+      "n_gt_defects": 1
+    },
+    "pr-021": {
+      "tp": 1,
+      "fp": 5,
+      "fn": 2,
+      "n_agent_findings": 6,
+      "n_gt_defects": 3
+    },
+    "pr-022": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "n_agent_findings": 1,
+      "n_gt_defects": 1
+    },
+    "pr-023": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 4,
+      "n_agent_findings": 5,
+      "n_gt_defects": 4
+    },
+    "pr-024": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 8,
+      "n_agent_findings": 6,
+      "n_gt_defects": 8
+    },
+    "pr-025": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1,
+      "n_agent_findings": 2,
+      "n_gt_defects": 1
+    },
+    "pr-026": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0,
+      "n_agent_findings": 3,
+      "n_gt_defects": 0
+    },
+    "pr-027": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0,
+      "n_agent_findings": 4,
+      "n_gt_defects": 0
+    },
+    "pr-028": {
+      "tp": 1,
+      "fp": 6,
+      "fn": 4,
+      "n_agent_findings": 7,
+      "n_gt_defects": 5
+    }
+  }
+}

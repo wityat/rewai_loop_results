@@ -1,0 +1,91 @@
+{
+  "agent_id": "agent-v1.1-juror",
+  "dataset_id": "main_v3",
+  "n_prs": 29,
+  "n_gt_defects": 102,
+  "n_agent_comments": 23,
+  "tp": 7,
+  "fp": 16,
+  "fn": 95,
+  "precision": 0.30434782608695654,
+  "recall": 0.06862745098039216,
+  "fpr": 0.6956521739130435,
+  "severity_accuracy_strict": 0.42857142857142855,
+  "severity_mae": 0.7142857142857143,
+  "latency_p50_ms": 35129.0,
+  "latency_p95_ms": 59365.0,
+  "by_category": {
+    "ARCHITECTURE": {
+      "precision": 1.0,
+      "recall": 0.125,
+      "tp": 2,
+      "fp": 0,
+      "fn": 14
+    },
+    "BUG": {
+      "precision": 1.0,
+      "recall": 0.05263157894736842,
+      "tp": 3,
+      "fp": 0,
+      "fn": 54
+    },
+    "TESTING": {
+      "precision": 1.0,
+      "recall": 0.25,
+      "tp": 1,
+      "fp": 0,
+      "fn": 3
+    },
+    "PERFORMANCE": {
+      "precision": 1.0,
+      "recall": 0.14285714285714285,
+      "tp": 1,
+      "fp": 0,
+      "fn": 6
+    },
+    "CORRECTNESS": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 15
+    },
+    "SECURITY": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+    },
+    "UNCATEGORIZED": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0,
+      "fp": 16,
+      "fn": 0
+    }
+  },
+  "by_severity": {
+    "MINOR": {
+      "precision": 0.375,
+      "recall": 0.05,
+      "tp": 3,
+      "fp": 5,
+      "fn": 57
+    },
+    "INFO": {
+      "precision": 0.1111111111111111,
+      "recall": 0.05263157894736842,
+      "tp": 1,
+      "fp": 8,
+      "fn": 18
+    },
+    "MAJOR": {
+      "precision": 0.5,
+      "recall": 0.13043478260869565,
+      "tp": 3,
+      "fp": 3,
+      "fn": 20
+    }
+  }
+}

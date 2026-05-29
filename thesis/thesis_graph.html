@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Граф ВКР — Трёхуровневая методика оценки агента код-ревью</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F2EEE5;
+    --paper-2: #EAE4D6;
+    --ink: #1A1814;
+    --ink-soft: #3A352D;
+    --muted: #7A6F5E;
+    --rule: #C9BFA8;
+    --rust: #A8431F;
+    --rust-soft: #C16037;
+    --green: #2E6F3F;
+    --amber: #B0721A;
+    --brick: #8A2A2A;
+    --blue: #2C4870;
+    --shadow: rgba(26, 24, 20, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'IBM Plex Serif', Georgia, serif;
+    font-size: 15.5px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-image:
+      radial-gradient(rgba(26,24,20,0.04) 1px, transparent 1px),
+      radial-gradient(rgba(26,24,20,0.025) 1px, transparent 1px);
+    background-size: 28px 28px, 7px 7px;
+    background-position: 0 0, 14px 14px;
+  }
+
+  .sheet {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 48px 80px;
+    position: relative;
+  }
+
+  /* ---------- ARTIFACT SWITCHER (shared across 3 pages) ---------- */
+  nav.topnav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(242,238,229,0.94);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--ink);
+    margin: 0 -48px 36px;
+    padding: 11px 48px;
+  }
+  .artswitch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .artswitch > * { display: block; padding: 9px 13px; border: 1px solid var(--ink); background: var(--paper); text-decoration: none; line-height: 1.15; }
+  .artswitch a { color: var(--ink); }
+  .artswitch a:hover { background: var(--paper-2); border-color: var(--rust); }
+  .artswitch .cur { background: var(--ink); cursor: default; }
+  .artswitch .at-t { font-family: 'IBM Plex Serif', serif; font-weight: 600; font-size: 14px; display: block; letter-spacing: -0.005em; color: var(--ink); }
+  .artswitch .cur .at-t { color: var(--paper); }
+  .artswitch .at-d { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 0.03em; color: var(--muted); display: block; margin-top: 3px; }
+  .artswitch .cur .at-d { color: var(--rust-soft); }
+  .topnav .anchors { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--rule); font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.03em; }
+  .topnav .anchors a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid transparent; padding-bottom: 1px; }
+  .topnav .anchors a:hover { color: var(--ink); border-bottom-color: var(--rust); }
+  @media (max-width: 720px) { .artswitch { grid-template-columns: 1fr; } }
+
+  /* registration marks — corner crops, like a print sheet */
+  .crop {
+    position: absolute;
+    width: 22px; height: 22px;
+    border-color: var(--ink);
+    opacity: 0.42;
+  }
+  .crop.tl { top: 18px; left: 18px; border-top: 1.5px solid; border-left: 1.5px solid; }
+  .crop.tr { top: 18px; right: 18px; border-top: 1.5px solid; border-right: 1.5px solid; }
+  .crop.bl { bottom: 18px; left: 18px; border-bottom: 1.5px solid; border-left: 1.5px solid; }
+  .crop.br { bottom: 18px; right: 18px; border-bottom: 1.5px solid; border-right: 1.5px solid; }
+
+  /* ---------- HEADER ---------- */
+  header.head {
+    border-top: 2.5px solid var(--ink);
+    padding: 40px 0 24px;
+    margin-bottom: 8px;
+  }
+  .lede { max-width: 880px; margin-top: 16px; font-size: 15.5px; color: var(--ink-soft); line-height: 1.6; }
+  .lede b { color: var(--ink); }
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 14px;
+  }
+  h1.thesis-title {
+    font-family: 'IBM Plex Serif', serif;
+    font-weight: 600;
+    font-size: 34px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    max-width: 880px;
+    color: var(--ink);
+  }
+  h1.thesis-title em {
+    font-style: italic;
+    color: var(--rust);
+  }
+
+  /* ---------- KEY NUMBERS STRIP ---------- */
+  .key-numbers {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    margin: 16px 0 56px;
+    border: 1px solid var(--ink);
+    background: var(--paper-2);
+  }
+  .key-cell {
+    padding: 16px 18px;
+    border-right: 1px solid var(--rule);
+    position: relative;
+  }
+  .key-cell:last-child { border-right: none; }
+  .key-num {
+    font-family: 'IBM Plex Serif', serif;
+    font-weight: 600;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--ink);
+    margin-bottom: 6px;
+    letter-spacing: -0.02em;
+  }
+  .key-num .unit { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 2px; }
+  .key-num.pos { color: var(--green); }
+  .key-num.neg { color: var(--brick); }
+  .key-num.rust { color: var(--rust); }
+  .key-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    line-height: 1.4;
+  }
+
+  /* ---------- SECTION HEADINGS ---------- */
+  section { margin-bottom: 72px; scroll-margin-top: 120px; }
+  .section-head {
+    display: grid;
+    grid-template-columns: 60px 1fr auto;
+    align-items: baseline;
+    gap: 18px;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 8px;
+    margin-bottom: 28px;
+  }
+  .sec-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--rust);
+  }
+  .sec-title {
+    font-family: 'IBM Plex Serif', serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+  }
+  .sec-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .sec-intro {
+    max-width: 880px;
+    color: var(--ink-soft);
+    font-size: 14.5px;
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+
+  /* ---------- LOOP DIAGRAM ---------- */
+  .loop {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    position: relative;
+  }
+  .loop-step {
+    padding: 22px 22px 26px;
+    border-right: 1px solid var(--rule);
+    position: relative;
+  }
+  .loop-step:last-child { border-right: none; }
+  .loop-step .step-mark {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--rust);
+    margin-bottom: 8px;
+    letter-spacing: 0.08em;
+  }
+  .loop-step h3 {
+    font-family: 'IBM Plex Serif', serif;
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 1.2;
+    margin-bottom: 10px;
+    color: var(--ink);
+  }
+  .loop-step p {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+    margin-bottom: 14px;
+  }
+  .loop-step .status {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    display: inline-block;
+    border: 1px solid;
+  }
+  .status.done { color: var(--green); border-color: var(--green); }
+  .status.partial { color: var(--amber); border-color: var(--amber); }
+  .status.next { color: var(--blue); border-color: var(--blue); }
+  .status.fail { color: var(--brick); border-color: var(--brick); }
+
+  /* loop arrow */
+  .loop-arrow {
+    position: absolute;
+    right: -12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--rust);
+  }
+  .loop-step:last-child .loop-arrow { display: none; }
+
+  /* ---------- THREE LANES — Уровни ---------- */
+  .lanes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .lane {
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+  }
+  .lane-head {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 16px 20px 18px;
+  }
+  .lane-tier {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    color: var(--rust-soft);
+    margin-bottom: 6px;
+  }
+  .lane-title {
+    font-family: 'IBM Plex Serif', serif;
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .lane-en {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--paper-2);
+    opacity: 0.7;
+    letter-spacing: 0.05em;
+  }
+  .lane-body {
+    padding: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .lane-status-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--rule);
+  }
+  .lane-body p { font-size: 13.5px; color: var(--ink-soft); line-height: 1.55; }
+  .lane-body p strong { color: var(--ink); font-weight: 600; }
+  .lane-list {
+    list-style: none;
+    margin-top: 4px;
+  }
+  .lane-list li {
+    font-size: 13px;
+    color: var(--ink-soft);
+    padding: 6px 0 6px 18px;
+    position: relative;
+    border-bottom: 1px dotted var(--rule);
+    line-height: 1.45;
+  }
+  .lane-list li:last-child { border-bottom: none; }
+  .lane-list li::before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    color: var(--rust);
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+  }
+  .modes-mini {
+    background: var(--paper-2);
+    padding: 12px 14px;
+    border: 1px dashed var(--ink-soft);
+  }
+  .modes-mini .mini-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .mode-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    font-size: 12.5px;
+    padding: 4px 0;
+    border-bottom: 1px dotted var(--rule);
+    color: var(--ink-soft);
+    align-items: baseline;
+  }
+  .mode-row:last-child { border-bottom: none; }
+  .mode-row .mode-name {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .mode-row .mode-num {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--rust);
+    font-weight: 500;
+  }
+
+  /* ---------- EXPERIMENTS GRID ---------- */
+  .exp-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--ink);
+    border: 1px solid var(--ink);
+  }
+  .exp-card {
+    background: var(--paper);
+    padding: 16px 16px 18px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .exp-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .exp-id {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--rust);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .exp-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid;
+    flex-shrink: 0;
+  }
+  .exp-dot.done { background: var(--green); border-color: var(--green); }
+  .exp-dot.partial { background: var(--amber); border-color: var(--amber); }
+  .exp-dot.fail { background: var(--brick); border-color: var(--brick); }
+  .exp-dot.running { background: var(--paper); border-color: var(--blue); }
+  .exp-title {
+    font-family: 'IBM Plex Serif', serif;
+    font-weight: 600;
+    font-size: 14.5px;
+    line-height: 1.25;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .exp-desc {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    margin-bottom: 10px;
+    flex: 1;
+  }
+  .exp-out {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--rule);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .exp-out .out-label {
+    color: var(--muted);
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .exp-out.pos { color: var(--green); }
+  .exp-out.neg { color: var(--brick); }
+  .exp-out.warn { color: var(--amber); }
+  .exp-ref {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ---------- TIMELINE ---------- */
+  .timeline-wrap { position: relative; }
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0;
+    position: relative;
+    padding-top: 60px;
+  }
+  .timeline::before {
+    content: "";
+    position: absolute;
+    top: 90px;
+    left: 0; right: 0;
+    height: 2px;
+    background: var(--ink);
+  }
+  .tl-step {
+    padding: 0 8px;
+    position: relative;
+    text-align: center;
+  }
+  .tl-date {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--rust);
+    font-weight: 500;
+    margin-bottom: 4px;
+    letter-spacing: 0.04em;
+  }
+  .tl-step .marker {
+    width: 14px; height: 14px;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    margin: 8px auto 14px;
+    position: relative;
+    z-index: 2;
+  }
+  .tl-step.cur .marker {
+    background: var(--rust);
+    border-color: var(--rust);
+    box-shadow: 0 0 0 4px rgba(168, 67, 31, 0.18);
+  }
+  .tl-step.fut .marker { background: var(--paper); border-style: dashed; }
+  .tl-step.done .marker { background: var(--ink); border-color: var(--ink); }
+  .tl-event {
+    font-family: 'IBM Plex Serif', serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 6px;
+  }
+  .tl-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-soft);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+  }
+
+  /* ---------- WORKED / NOT WORKED ---------- */
+  .outcome-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .outcome-col {
+    border: 1px solid var(--ink);
+    background: var(--paper);
+  }
+  .outcome-head {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .outcome-head h3 {
+    font-family: 'IBM Plex Serif', serif;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .outcome-col.win .outcome-head { background: var(--green); color: var(--paper); }
+  .outcome-col.lose .outcome-head { background: var(--brick); color: var(--paper); }
+  .outcome-head .tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    opacity: 0.85;
+  }
+  .outcome-list { padding: 6px 18px 14px; }
+  .outcome-item {
+    padding: 12px 0;
+    border-bottom: 1px dotted var(--rule);
+  }
+  .outcome-item:last-child { border-bottom: none; }
+  .outcome-item .oi-title {
+    font-family: 'IBM Plex Serif', serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink);
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .outcome-item .oi-body {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .outcome-item .oi-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--ink);
+    background: var(--paper-2);
+    padding: 1px 6px;
+    white-space: nowrap;
+  }
+
+  /* ---------- THREATS GRID ---------- */
+  .threats-axes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .threat-axis {
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    padding: 16px 18px;
+  }
+  .threat-axis .ta-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 36px;
+    font-weight: 500;
+    color: var(--rust);
+    line-height: 1;
+    margin-bottom: 4px;
+    letter-spacing: -0.02em;
+  }
+  .threat-axis h3 {
+    font-family: 'IBM Plex Serif', serif;
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 10px;
+    color: var(--ink);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 6px;
+  }
+  .threat-axis ul { list-style: none; }
+  .threat-axis li {
+    font-size: 12px;
+    color: var(--ink-soft);
+    padding: 4px 0;
+    line-height: 1.4;
+    border-bottom: 1px dotted var(--rule);
+  }
+  .threat-axis li:last-child { border-bottom: none; }
+  .threat-axis li .t-id {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--rust);
+    font-weight: 500;
+    margin-right: 6px;
+  }
+
+  /* ---------- NEXT STEPS ---------- */
+  .next-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 28px;
+  }
+  .next-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--ink);
+    border: 1px solid var(--ink);
+  }
+  .next-item {
+    background: var(--paper);
+    padding: 14px 16px;
+    position: relative;
+  }
+  .next-item .n-num {
+    position: absolute;
+    top: 10px; right: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--rust);
+    font-weight: 500;
+  }
+  .next-item h4 {
+    font-family: 'IBM Plex Serif', serif;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--ink);
+    padding-right: 32px;
+    line-height: 1.3;
+  }
+  .next-item p {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .self-loop {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 22px 24px 26px;
+    border: 1px solid var(--ink);
+  }
+  .self-loop .sl-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--rust-soft);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .self-loop h3 {
+    font-family: 'IBM Plex Serif', serif;
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    line-height: 1.2;
+  }
+  .self-loop p {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--paper-2);
+    margin-bottom: 14px;
+  }
+  .self-loop .defenses {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed rgba(242,238,229,0.25);
+  }
+  .self-loop .defenses .dl {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--rust-soft);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .self-loop ol {
+    list-style: none;
+    counter-reset: dlist;
+  }
+  .self-loop ol li {
+    counter-increment: dlist;
+    font-size: 12.5px;
+    color: var(--paper-2);
+    padding: 4px 0 4px 24px;
+    position: relative;
+    line-height: 1.45;
+  }
+  .self-loop ol li::before {
+    content: counter(dlist) ".";
+    position: absolute;
+    left: 0;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--rust-soft);
+    font-weight: 500;
+  }
+
+  /* ---------- LEGEND / FOOTER ---------- */
+  .legend {
+    border-top: 2px solid var(--ink);
+    padding-top: 22px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 28px;
+  }
+  .legend-block h4 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink);
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 6px;
+  }
+  .legend-row {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 12px;
+    padding: 6px 0;
+    align-items: baseline;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  .legend-row .lg-sample {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+  }
+  .legend-row .lg-sample.done { color: var(--green); }
+  .legend-row .lg-sample.partial { color: var(--amber); }
+  .legend-row .lg-sample.fail { color: var(--brick); }
+  .legend-row .lg-sample.running { color: var(--blue); }
+
+  footer.colophon {
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid var(--ink);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 28px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    letter-spacing: 0.03em;
+  }
+  footer.colophon b { color: var(--ink); }
+  footer.colophon a { color: var(--rust); text-decoration: none; border-bottom: 1px dotted var(--rust); }
+  footer.colophon a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+  /* utility */
+  .hairline { border-bottom: 1px solid var(--rule); }
+  .pill {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border: 1px solid;
+    line-height: 1;
+  }
+  .pill.done { color: var(--green); border-color: var(--green); }
+  .pill.partial { color: var(--amber); border-color: var(--amber); }
+  .pill.fail { color: var(--brick); border-color: var(--brick); }
+  .pill.running { color: var(--blue); border-color: var(--blue); }
+  .pill.ink { color: var(--ink); border-color: var(--ink); }
+
+  /* responsive */
+  @media (max-width: 1024px) {
+    .sheet { padding: 0 24px 56px; }
+    nav.topnav { margin: 0 -24px 28px; padding: 10px 24px; }
+    h1.thesis-title { font-size: 30px; }
+    .key-numbers { grid-template-columns: repeat(3, 1fr); }
+    .key-cell:nth-child(3) { border-right: none; }
+    .key-cell:nth-child(n+4) { border-top: 1px solid var(--rule); }
+    .lanes { grid-template-columns: 1fr; }
+    .loop { grid-template-columns: 1fr 1fr; }
+    .loop-step:nth-child(2) .loop-arrow { display: none; }
+    .exp-grid { grid-template-columns: 1fr 1fr; }
+    .timeline { grid-template-columns: repeat(4, 1fr); row-gap: 32px; }
+    .timeline::before { display: none; }
+    .outcome-split, .next-grid, .threats-axes, .legend { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    h1.thesis-title { font-size: 24px; }
+    .key-numbers, .exp-grid { grid-template-columns: 1fr; }
+    .timeline { grid-template-columns: 1fr 1fr; }
+    .next-list { grid-template-columns: 1fr; }
+  }
+
+  /* print */
+  @media print {
+    body { background: white; }
+    body { background-image: none; }
+    .sheet { padding: 0; }
+    section { break-inside: avoid; page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <nav class="topnav">
+    <div class="artswitch">
+      <span class="cur"><span class="at-t">Граф работы</span><span class="at-d">● вы здесь · обзор · уровни · эксперименты</span></span>
+      <a href="experiment_map.html"><span class="at-t">Карта экспериментов</span><span class="at-d">расшифровка чисел · версии · матчеры →</span></a>
+      <a href="verified_numbers.html"><span class="at-t">Верифицированные числа</span><span class="at-d">единый матчер · подтверждено →</span></a>
+    </div>
+    <div class="anchors">
+      <a href="#loop">Цикл</a>
+      <a href="#tiers">Уровни</a>
+      <a href="#experiments">Эксперименты</a>
+      <a href="#timeline">Timeline</a>
+      <a href="#outcomes">Итоги</a>
+      <a href="#threats">Угрозы</a>
+      <a href="#next">Дальше</a>
+    </div>
+  </nav>
+  <span class="crop tl"></span><span class="crop tr"></span>
+  <span class="crop bl"></span><span class="crop br"></span>
+
+  <!-- HEADER -->
+  <header class="head">
+    <div class="eyebrow">Магистерская диссертация · Граф работы и экспериментов · v1</div>
+    <h1 class="thesis-title">Трёхуровневая методика оценки агента автоматического код-ревью и её апробация на промышленном агенте <em>rewAI 3.6.1</em></h1>
+    <p class="lede">Визуальная карта всей работы: цикл «измерить → диагностировать → улучшить → измерить», три уровня методики, 16 экспериментов с результатами (что получилось / что нет), временна́я линия и 21 угроза валидности. Автор — <b>Шатилов В. С.</b> (ВШЭ Нижний Новгород, ИАД); объект — <b>rewAI 3.6.1</b>, внутренний агент крупного банка (целевая команда); защита 09.06.2026; открытая часть под Apache 2.0.</p>
+  </header>
+
+  <!-- KEY NUMBERS -->
+  <div class="key-numbers">
+    <div class="key-cell">
+      <div class="key-num">52<span class="unit"> PR</span></div>
+      <div class="key-label">Корпус v5 · 196 эталонных замечаний</div>
+    </div>
+    <div class="key-cell">
+      <div class="key-num">0,741<span class="unit"> κ</span></div>
+      <div class="key-label">Каппа Флейсса · тройное LLM-судейство</div>
+    </div>
+    <div class="key-cell">
+      <div class="key-num">7</div>
+      <div class="key-label">Опорных моделей · межмодельное сравнение</div>
+    </div>
+    <div class="key-cell">
+      <div class="key-num pos">+47%<span class="unit"> P</span></div>
+      <div class="key-label">Прирост точности · Цикл 1 · full-pipeline</div>
+    </div>
+    <div class="key-cell">
+      <div class="key-num neg">−22%<span class="unit"> R</span></div>
+      <div class="key-label">Потеря полноты · Цикл 1 · full-pipeline</div>
+    </div>
+    <div class="key-cell">
+      <div class="key-num rust">21</div>
+      <div class="key-label">Угрозы валидности · 4 оси Wohlin-Runeson</div>
+    </div>
+  </div>
+
+  <!-- ============ SECTION 1: LOOP ============ -->
+  <section id="loop">
+    <div class="section-head">
+      <div class="sec-num">§ 01</div>
+      <div class="sec-title">Логика работы — цикл Husain-Shankar</div>
+      <div class="sec-meta">Измерить → Диагностировать → Улучшить → Измерить</div>
+    </div>
+    <p class="sec-intro">Работа выстроена как один пилотный проход цикла «измерить → диагностировать → улучшить → измерить» на уровне 1 методики. Полное замыкание всех трёх уровней (продольный замер доверия + DORA) обозначено как вход в следующий цикл.</p>
+
+    <div class="loop">
+      <div class="loop-step">
+        <div class="step-mark">[ 01 ] ИЗМЕРИТЬ</div>
+        <h3>Baseline rewAI 3.6.1</h3>
+        <p>Эталонный набор v5 (52 PR, 196 findings). Тройное LLM-судейство κ=0,741. Сопоставитель — LLM-судья. Три режима прогона: juror / juror+tools / full-pipeline.</p>
+        <span class="status done">DONE · § 3.1</span>
+        <span class="loop-arrow">→</span>
+      </div>
+      <div class="loop-step">
+        <div class="step-mark">[ 02 ] ДИАГНОСТИРОВАТЬ</div>
+        <h3>Жалобы W1 + пробелы матрицы</h3>
+        <p>6 свободных ответов Q15 пилотной волны + категории-провалы базового замера → таксономия из 10 кластеров → шаблоны Vanderbilt → 6 формализованных модификаций.</p>
+        <span class="status done">DONE · § 3.6.1</span>
+        <span class="loop-arrow">→</span>
+      </div>
+      <div class="loop-step">
+        <div class="step-mark">[ 03 ] УЛУЧШИТЬ</div>
+        <h3>Пакет M1–M6 → agent_v2</h3>
+        <p>M1 Persona · M2 Context Manager · M3 Template · M4 Calibration · M5 Pipeline-compat · M6 Category strictness. Промышленный выкат Qwen-3-5 + v2 во внутреннем периметре 17.05.2026.</p>
+        <span class="status done">DONE · § 3.6.2</span>
+        <span class="loop-arrow">→</span>
+      </div>
+      <div class="loop-step">
+        <div class="step-mark">[ 04 ] ИЗМЕРИТЬ ⟲</div>
+        <h3>Re-measure + W2</h3>
+        <p>Цикл 1 full-pipeline: P 0,118 → 0,173 (+47%), R 0,194 → 0,152 (−22%). Pilot W1 закрыт (n=7). Wave W2 запущена 22.05.2026, итоги — на защите.</p>
+        <span class="status partial">PARTIAL · W2 in flight</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2: THREE TIERS ============ -->
+  <section id="tiers">
+    <div class="section-head">
+      <div class="sec-num">§ 02</div>
+      <div class="sec-title">Трёхуровневая методика — три измерения сигнала</div>
+      <div class="sec-meta">Горизонтальная шкала: типы сигнала / временные горизонты</div>
+    </div>
+    <p class="sec-intro">Уровень 1 — единственный доступный <em>ex ante</em> и используется для принятия решения о выкатке. Уровни 2 и 3 накапливают сигнал в ходе и после волны и служат post-hoc валидацией гипотезы уровня 1.</p>
+
+    <div class="lanes">
+      <!-- Tier 1 -->
+      <div class="lane">
+        <div class="lane-head">
+          <div class="lane-tier">УРОВЕНЬ 1 · QUALITY · OFFLINE</div>
+          <div class="lane-title">Качество замечаний на эталонном корпусе</div>
+          <div class="lane-en">precision · recall · F1 · FPR · severity-accuracy</div>
+        </div>
+        <div class="lane-body">
+          <div class="lane-status-row">
+            <span class="pill done">Полностью</span>
+            <span class="pill ink">Решение о выкатке</span>
+          </div>
+          <p><strong>Замеряется</strong> через сопоставитель на основе LLM-судьи (Claude Opus 4.7) с защитой от смещений. Точность ex ante, итерация над промптами до выкатки.</p>
+          <div class="modes-mini">
+            <div class="mini-title">Три режима прогона уровня 1</div>
+            <div class="mode-row"><span class="mode-name">juror</span><span>промпт + diff, без tools и постобработки</span><span class="mode-num">P=0,124</span></div>
+            <div class="mode-row"><span class="mode-name">juror+tools</span><span>+ ограниченные tools чтения файлов</span><span class="mode-num">P=0,094</span></div>
+            <div class="mode-row"><span class="mode-name">full-pipeline</span><span>реальный продуктовый под, весь конвейер</span><span class="mode-num">P=0,173</span></div>
+          </div>
+          <ul class="lane-list">
+            <li>Базовый замер 0,124 / 0,068 (FV / Det) на GigaChat-2-Max</li>
+            <li>Межмодельное сравнение → Qwen-3-5 победитель в разрешённом периметре</li>
+            <li>Ablation M3+M6: content_fraction = 135,4%</li>
+            <li>Holm-Bonferroni: лидеры × отеч. кластер = 1,86–1,96×</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Tier 2 -->
+      <div class="lane">
+        <div class="lane-head">
+          <div class="lane-tier">УРОВЕНЬ 2 · TRUST · LONGITUDINAL</div>
+          <div class="lane-title">Ожидания доверия пользователей</div>
+          <div class="lane-en">Madsen-Gregor HCT · Jian-Bisantz-Drury TIAS · informed</div>
+        </div>
+        <div class="lane-body">
+          <div class="lane-status-row">
+            <span class="pill partial">Пилот W1</span>
+            <span class="pill running">W2 in flight</span>
+          </div>
+          <p><strong>Опросник, информированный</strong> HCT / TIAS (НЕ валидированная адаптация). 17 вопросов, 5 блоков, шкала Лайкерта. Q3 — branching-фильтр на опыт ревью.</p>
+          <ul class="lane-list">
+            <li>W1 закрыта 19.05.2026 · n=7 · 6 с практическим опытом</li>
+            <li>W2 запущена 22.05.2026 · опрос «нейтрального администратора»</li>
+            <li>Свободные ответы Q15 — источник материала для диагностики M1–M6</li>
+            <li>Дефект feedback-parser: потеря 99,8% событий (документировано как угроза 16)</li>
+            <li><strong>MDE при n=7</strong>: Δ ≈ 1,2–1,5 балла — пилот, не репрезентативно</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Tier 3 -->
+      <div class="lane">
+        <div class="lane-head">
+          <div class="lane-tier">УРОВЕНЬ 3 · PROCESS · LONGITUDINAL</div>
+          <div class="lane-title">Влияние на процесс разработки</div>
+          <div class="lane-en">DORA · SPACE · DevEx · Forsgren-Humble-Kim</div>
+        </div>
+        <div class="lane-body">
+          <div class="lane-status-row">
+            <span class="pill partial">Индикативно</span>
+            <span class="pill ink">Следующий цикл</span>
+          </div>
+          <p><strong>Стабилизация метрик DORA</strong> требует 3–6 месяцев наблюдения. В работе обсуждается на качественном уровне через пробный прогон полного конвейера в Tier 3.</p>
+          <ul class="lane-list">
+            <li>Tier 3 run #1 — отброшен до анализа по 5 инфра-отклонениям</li>
+            <li>Tier 3 run #2 (чистый): полное окно +47% P, окно 300 с +78% P</li>
+            <li>Из них ≈31% относ. прироста — артефакт окна стабильности (угроза 3)</li>
+            <li>Частота выкатки / lead time / change failure rate — не замерены</li>
+            <li>Полноценный замер обозначен как направление дальнейшего развития</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3: EXPERIMENTS ============ -->
+  <section id="experiments">
+    <div class="section-head">
+      <div class="sec-num">§ 03</div>
+      <div class="sec-title">Эксперименты — 16 ячеек экспериментальной матрицы</div>
+      <div class="sec-meta">Цветной маркер = статус · pos/neg = знак сигнала</div>
+    </div>
+    <p class="sec-intro">16 экспериментов, выполненных в ходе работы — от построения корпуса до пакета методологических защит, отражающих attack-surface работы. Сводный обзор E1–E7 — в Приложении 3.4 ВКР.</p>
+
+    <div class="exp-grid">
+      <!-- E1 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E1 · § 2.2</span>
+          <span class="exp-dot done"></span>
+        </div>
+        <div class="exp-title">Эталонный набор v5</div>
+        <div class="exp-desc">Стратификация по 4 осям: язык (Py/Go), VCS (GitLab/Bitbucket), размер, тип изменения. Закрытая корпоративная среда.</div>
+        <div class="exp-out pos">
+          <span class="out-label">Результат</span>
+          52 PR · 196 findings · 6 категорий × 4 градации серьёзности
+        </div>
+      </div>
+
+      <!-- E2 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E2 · § 2.3</span>
+          <span class="exp-dot done"></span>
+        </div>
+        <div class="exp-title">Тройное LLM-судейство</div>
+        <div class="exp-desc">Claude Opus 4.7 + Codex GPT-5 + GLM-4.6. Замечание принимается при согласии ≥2 моделей; спорные — на арбитраж.</div>
+        <div class="exp-out pos">
+          <span class="out-label">Каппа Флейсса</span>
+          v5 κ = 0,741 · substantial agreement (Landis–Koch)
+        </div>
+      </div>
+
+      <!-- E3 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E3 · § 3.2</span>
+          <span class="exp-dot done"></span>
+        </div>
+        <div class="exp-title">Три поколения сопоставителей</div>
+        <div class="exp-desc">Line-tolerance vs line+embedding vs LLM-judge. Сравнение на одном прогоне baseline rewAI 3.6.1.</div>
+        <div class="exp-out warn">
+          <span class="out-label">Завышение</span>
+          Строковый P=0,68 vs LLM-судья P=0,12 → 5,7× завышение
+        </div>
+      </div>
+
+      <!-- E4 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E4 · § 3.1</span>
+          <span class="exp-dot done"></span>
+        </div>
+        <div class="exp-title">Базовый замер rewAI 3.6.1</div>
+        <div class="exp-desc">Режим оценщика на v5. Два промпта: FirstView и Detailed. Сопоставитель — LLM-судья.</div>
+        <div class="exp-out neg">
+          <span class="out-label">Точка отсчёта</span>
+          FV: P=0,124 R=0,189 · Det: P=0,068 R=0,221 · sev-acc 0,52
+        </div>
+      </div>
+
+      <!-- E5 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E5 · § 3.3</span>
+          <span class="exp-dot done"></span>
+        </div>
+        <div class="exp-title">Межмодельное сравнение 7 моделей</div>
+        <div class="exp-desc">GigaChat-Max/Pro, Qwen-3-5, DeepSeek-V4, Claude Opus 4.7, Codex GPT-5, GLM-4.6 · Holm–Bonferroni поправка.</div>
+        <div class="exp-out pos">
+          <span class="out-label">Кандидат на выкат</span>
+          Qwen-3-5 · P=0,231 на FV · разрыв 1,86× к GigaChat
+        </div>
+      </div>
+
+      <!-- E6 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E6 · § 3.4</span>
+          <span class="exp-dot partial"></span>
+        </div>
+        <div class="exp-title">Аудит pgvector / ragSearch</div>
+        <div class="exp-desc">Анализ журналов вызовов инструментов в baseline-прогоне. Модуль глобального векторного поиска.</div>
+        <div class="exp-out warn">
+          <span class="out-label">Находка</span>
+          4 из 196 findings (≈2%) с ragSearch · модуль фактически не используется
+        </div>
+      </div>
+
+      <!-- E7 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E7 · § 3.5</span>
+          <span class="exp-dot fail"></span>
+        </div>
+        <div class="exp-title">Предв. фаза agent_v1</div>
+        <div class="exp-desc">Эвристические модификации: расш. роль, стилевой фильтр, рефлексия, порог уверенности. Прогнан в juror и full-pipeline.</div>
+        <div class="exp-out neg">
+          <span class="out-label">Затухание промпта</span>
+          juror: +9 п.п. P · full-pipeline: −43% P, −31% R · регресс на обеих осях
+        </div>
+      </div>
+
+      <!-- E8 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E8 · § 3.6, 3.7</span>
+          <span class="exp-dot done"></span>
+        </div>
+        <div class="exp-title">Цикл 1: пакет M1–M6 (agent_v2)</div>
+        <div class="exp-desc">Формализованный пакет под шаблоны Vanderbilt. Прогон в трёх режимах: juror / juror+tools / full-pipeline.</div>
+        <div class="exp-out pos">
+          <span class="out-label">Цикл 1 · full-pipeline</span>
+          P 0,118→0,173 (+47%) · R 0,194→0,152 (−22%) · sev 0,52→0,68
+        </div>
+      </div>
+
+      <!-- E9 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E9 · § 4.4</span>
+          <span class="exp-dot done"></span>
+        </div>
+        <div class="exp-title">Ablation M3 + M6 (instrument-target audit)</div>
+        <div class="exp-desc">Изоляция M3 (шаблонизация) + M6 (категориальная строгость) — атака «весь прирост — артефакт формата».</div>
+        <div class="exp-out pos">
+          <span class="out-label">Декомпозиция</span>
+          content_fraction = 135,4% · format_fraction = −35,4% · атака отбита
+        </div>
+      </div>
+
+      <!-- E10 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E10 · § 3.6.4</span>
+          <span class="exp-dot partial"></span>
+        </div>
+        <div class="exp-title">Калибровка LLM-судьи</div>
+        <div class="exp-desc">4 теста: re-run stability, order sensitivity, prompt sensitivity, adversarial accuracy. Выборка 20 пар, seed=42.</div>
+        <div class="exp-out warn">
+          <span class="out-label">3 / 4</span>
+          re-run 0,85 · order 5,0% · prompt RU↔EN 0,80 (под порогом 0,85) · adv 10/10
+        </div>
+      </div>
+
+      <!-- E11 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E11 · § 3.6.5</span>
+          <span class="exp-dot done"></span>
+        </div>
+        <div class="exp-title">Cross-judge robustness</div>
+        <div class="exp-desc">Повторный сопоставительный прогон через Codex GPT-5 на тех же парах v5. Ранжирование между прогонами.</div>
+        <div class="exp-out pos">
+          <span class="out-label">Устойчивость</span>
+          κ̄ Claude↔Codex = 0,782 · |ΔP| &lt; 0,025 на всех прогонах
+        </div>
+      </div>
+
+      <!-- E12 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E12 · § 4.3.2</span>
+          <span class="exp-dot fail"></span>
+        </div>
+        <div class="exp-title">v6 — отложенная выборка</div>
+        <div class="exp-desc">Слабо-отложенный набор 15 PR того же целевого домена. Тест генерализации M1–M6 на новых данных вне диагностики.</div>
+        <div class="exp-out neg">
+          <span class="out-label">Отрицательный результат</span>
+          ΔP(v2.1−v1) = −0,042 · знак инвертирован · consistent with flat effect
+        </div>
+      </div>
+
+      <!-- E13 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E13 · § 4.3.3</span>
+          <span class="exp-dot partial"></span>
+        </div>
+        <div class="exp-title">Self-arbitration (single-rater)</div>
+        <div class="exp-desc">Ручная разметка 212 пар на 15 PR из v5 в blind-режиме. Внешняя проверка LLM-jury.</div>
+        <div class="exp-out warn">
+          <span class="out-label">Внешняя sanity-проверка</span>
+          κ self↔jury = 0,478 (moderate) · single-rater · 0 случаев FP-направления
+        </div>
+      </div>
+
+      <!-- E14 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E14 · § 2.6, 3.6.1</span>
+          <span class="exp-dot done"></span>
+        </div>
+        <div class="exp-title">Опрос W1 — пилотная волна</div>
+        <div class="exp-desc">17 вопросов, 5 блоков. Q15 (open text) — основной источник материала для диагностики Цикла 1.</div>
+        <div class="exp-out warn">
+          <span class="out-label">n = 7</span>
+          6 с практическим опытом · Δ ≈ 1,2–1,5 балла MDE · пилот, не репрезент.
+        </div>
+      </div>
+
+      <!-- E15 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E15 · § 2.6</span>
+          <span class="exp-dot running"></span>
+        </div>
+        <div class="exp-title">Волна W2 (после Цикла 1)</div>
+        <div class="exp-desc">Запущена 22.05.2026 после промышленного выката Qwen-3-5 + v2. Нейтральный администратор, идентичный опросник.</div>
+        <div class="exp-out">
+          <span class="out-label">In flight</span>
+          Финальные Δ-значения по парам W1↔W2 — на защите 09.06.2026
+        </div>
+      </div>
+
+      <!-- E16 -->
+      <div class="exp-card">
+        <div class="exp-head">
+          <span class="exp-id">E16 · § 4.3.3</span>
+          <span class="exp-dot fail"></span>
+        </div>
+        <div class="exp-title">Feedback-канал rewAI</div>
+        <div class="exp-desc">Аудит разборщика событий обратной связи (👍/👎, replies). За 2 недели — 689 raw events.</div>
+        <div class="exp-out neg">
+          <span class="out-label">Дефект разборщика</span>
+          1 ответ + 3 реакции корректно атрибутированы · потеря 99,8%
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 4: TIMELINE ============ -->
+  <section id="timeline">
+    <div class="section-head">
+      <div class="sec-num">§ 04</div>
+      <div class="sec-title">Временна́я линия — от baseline к защите</div>
+      <div class="sec-meta">апрель 2026 → 9 июня 2026</div>
+    </div>
+
+    <div class="timeline-wrap">
+      <div class="timeline">
+        <div class="tl-step done">
+          <div class="tl-date">апр. 2026</div>
+          <div class="marker"></div>
+          <div class="tl-event">Предварительная фаза v1</div>
+          <div class="tl-note">эвристические модификации · регресс −43% P в full-pipeline</div>
+        </div>
+        <div class="tl-step done">
+          <div class="tl-date">W17 · 1–7 мая</div>
+          <div class="marker"></div>
+          <div class="tl-event">Baseline v5 + межмодельное</div>
+          <div class="tl-note">52 PR · 7 моделей · LLM-judge сопоставитель</div>
+        </div>
+        <div class="tl-step done">
+          <div class="tl-date">W18 · 8–14 мая</div>
+          <div class="marker"></div>
+          <div class="tl-event">Цикл 1: M1–M6 в juror и juror+tools</div>
+          <div class="tl-note">prompts v2 · Qwen-3-5 · ablation M3+M6</div>
+        </div>
+        <div class="tl-step done">
+          <div class="tl-date">17 мая</div>
+          <div class="marker"></div>
+          <div class="tl-event">Промышленный выкат Qwen + v2 + v16</div>
+          <div class="tl-note">helm chart 0.2.0 · :3.7.4-internal-admin · REVISION 38</div>
+        </div>
+        <div class="tl-step done">
+          <div class="tl-date">19 мая</div>
+          <div class="marker"></div>
+          <div class="tl-event">W1 закрыта</div>
+          <div class="tl-note">n=7 · диагностический материал собран</div>
+        </div>
+        <div class="tl-step cur">
+          <div class="tl-date">22 мая</div>
+          <div class="marker"></div>
+          <div class="tl-event">W2 запущена</div>
+          <div class="tl-note">Tier 3 run #2 · :3.7.13 cleanup REVISION 41</div>
+        </div>
+        <div class="tl-step done">
+          <div class="tl-date">25 мая</div>
+          <div class="marker"></div>
+          <div class="tl-event">Текст ВКР заморожен · v12</div>
+          <div class="tl-note">post-R2 revision · 43/43 compliance pass · open release</div>
+        </div>
+        <div class="tl-step fut">
+          <div class="tl-date">9 июня</div>
+          <div class="marker"></div>
+          <div class="tl-event">Защита</div>
+          <div class="tl-note">финальные Δ W1↔W2 · slides + speech · ВШЭ НН</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 5: WORKED / DIDN'T ============ -->
+  <section id="outcomes">
+    <div class="section-head">
+      <div class="sec-num">§ 05</div>
+      <div class="sec-title">Что получилось / что не подтвердилось</div>
+      <div class="sec-meta">эмпирические находки, в обе стороны</div>
+    </div>
+
+    <div class="outcome-split">
+      <div class="outcome-col win">
+        <div class="outcome-head">
+          <h3>Получилось</h3>
+          <span class="tag">CONFIRMED</span>
+        </div>
+        <div class="outcome-list">
+          <div class="outcome-item">
+            <div class="oi-title">Тройное LLM-судейство как практичная альтернатива ручной разметке</div>
+            <div class="oi-body">κ = 0,741 на v5 (substantial agreement). Стоимость минимальна на исследовательских доступах — процедура применима к закрытым корпоративным данным, где привлечение нескольких senior-разработчиков невозможно.</div>
+          </div>
+          <div class="outcome-item">
+            <div class="oi-title">LLM-judge сопоставитель устраняет завышение точности классическими сопоставителями</div>
+            <div class="oi-body">Строковый и embedding-сопоставители завышают точность в <span class="oi-num">2,5–8×</span> из-за случайных совпадений номеров строк. Главный методический вывод § 3.2.</div>
+          </div>
+          <div class="outcome-item">
+            <div class="oi-title">Сдвиг backbone даёт сопоставимый или больший прирост, чем сдвиг промптов</div>
+            <div class="oi-body">Qwen-3-5 vs GigaChat-2-Max: <span class="oi-num">+6,4–10,7 п.п.</span> по точности. Эффект пакета v2 на том же GigaChat: <span class="oi-num">+5,3 п.п.</span> Локальная гипотеза, мотивирующая backbone-first в следующих циклах.</div>
+          </div>
+          <div class="outcome-item">
+            <div class="oi-title">Цикл 1 (M1–M6) на full-pipeline — компромисс, не регресс</div>
+            <div class="oi-body">P <span class="oi-num">+47%</span> при потере R <span class="oi-num">−22%</span> · sev-accuracy 0,52 → 0,68 · пакет выкатан в прод 17.05.2026.</div>
+          </div>
+          <div class="outcome-item">
+            <div class="oi-title">Ablation отбил атаку «весь прирост — артефакт формата»</div>
+            <div class="oi-body">format_fraction = <span class="oi-num">−35,4%</span> · content_fraction = <span class="oi-num">135,4%</span>. M3/M6 сами по себе observed-precision не повышают; основной прирост даёт content-improvement от M1, M2, M4, M5.</div>
+          </div>
+          <div class="outcome-item">
+            <div class="oi-title">Открытая инструментальная обвязка под Apache 2.0</div>
+            <div class="oi-body">harness/ (26 модулей + 18 тестов): LLM-judge matcher, jury, bootstrap CI, Tier 3 quality gate, ablation bundles. Корпус и интеграционные скрипты — закрыты, протокол разметки и схема корпуса — открыты.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="outcome-col lose">
+        <div class="outcome-head">
+          <h3>Не подтвердилось / провалилось</h3>
+          <span class="tag">CHALLENGED</span>
+        </div>
+        <div class="outcome-list">
+          <div class="outcome-item">
+            <div class="oi-title">Эвристическая фаза v1 в полном конвейере</div>
+            <div class="oi-body">juror: +9 п.п. P (видимый успех). full-pipeline: P <span class="oi-num">−43%</span>, R <span class="oi-num">−31%</span> — ухудшение на обеих осях. Эффект «затухания вклада промпта» — главное методологическое наблюдение § 3.5.</div>
+          </div>
+          <div class="outcome-item">
+            <div class="oi-title">Отрицательный результат генерализации на v6</div>
+            <div class="oi-body">15 PR того же целевого домена, вне выборки диагностики. ΔP(v2.1−v1) = <span class="oi-num">−0,042</span>: знак прироста инвертирован. Не статистически опровергнуто (n=15 мало), но <em>consistent with flat effect</em>.</div>
+          </div>
+          <div class="outcome-item">
+            <div class="oi-title">Модуль ragSearch (pgvector) в текущей конфигурации</div>
+            <div class="oi-body">4 из 196 findings (≈2%) с вызовом ragSearch · слабая релевантность поиска · модуль может быть отключён без потери качества.</div>
+          </div>
+          <div class="outcome-item">
+            <div class="oi-title">Эксплуатационный канал обратной связи</div>
+            <div class="oi-body">689 событий за 2 недели → 1 ответ + 3 реакции корректно атрибутированы. Потеря телеметрии <span class="oi-num">99,8%</span>. Канал, который должен был давать independent signal для уровня 2, в работе не использован.</div>
+          </div>
+          <div class="outcome-item">
+            <div class="oi-title">Кросс-лингвистическая чувствительность LLM-судьи</div>
+            <div class="oi-body">prompt sensitivity v0(RU) ↔ v2(EN) agreement = <span class="oi-num">0,80</span> ниже порога 0,85. Зафиксировано как caveat в § 4.3.3 — не блокирует выводы, но требует учёта при репликации.</div>
+          </div>
+          <div class="outcome-item">
+            <div class="oi-title">Дедупликатор подавляет TP в benchmark-режиме</div>
+            <div class="oi-body">На исторических merged-PR уже присутствуют комментарии ботов · новые TP конкурируют и могут быть подавлены. На n=15 — ≈2× снижение числа TP в full-pipeline. Benchmark-числа Tier 3 поэтому консервативны.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 6: THREATS ============ -->
+  <section id="threats">
+    <div class="section-head">
+      <div class="sec-num">§ 06</div>
+      <div class="sec-title">21 угроза валидности · 4 оси Wohlin–Runeson</div>
+      <div class="sec-meta">схема Кука–Кэмпбелла в формулировке К. Вольхина и П. Рунесона</div>
+    </div>
+
+    <div class="threats-axes">
+      <div class="threat-axis">
+        <div class="ta-num">06</div>
+        <h3>Внутренняя валидность</h3>
+        <ul>
+          <li><span class="t-id">T1</span> Instrument-target alignment (отбито ablation)</li>
+          <li><span class="t-id">T2</span> Загрязнение выборки на этапе диагностики</li>
+          <li><span class="t-id">T3</span> Эффект отбора в окне 300 с (+78% vs +47%)</li>
+          <li><span class="t-id">T4</span> Post-hoc формулировка правила «регресс/компромисс»</li>
+          <li><span class="t-id">T5</span> Зависимость двух эпизодов от общего инструмента</li>
+          <li><span class="t-id">T6</span> Bot-дедупликация подавляет TP в benchmark</li>
+        </ul>
+      </div>
+      <div class="threat-axis">
+        <div class="ta-num">04</div>
+        <h3>Внешняя валидность</h3>
+        <ul>
+          <li><span class="t-id">T7</span> Единственная корпоративная среда (целевая команда)</li>
+          <li><span class="t-id">T8</span> Локальность вывода о доминировании backbone</li>
+          <li><span class="t-id">T9</span> Малая выборка пользователей в W1 (n = 7)</li>
+          <li><span class="t-id">T10</span> Слабо-отложенный v6 (15 PR) · отриц. результат</li>
+        </ul>
+      </div>
+      <div class="threat-axis">
+        <div class="ta-num">07</div>
+        <h3>Конструктная валидность</h3>
+        <ul>
+          <li><span class="t-id">T11</span> Смещение LLM-судьи · cross-judge мера</li>
+          <li><span class="t-id">T12</span> Зависимость согласия LLM-судей (общий корпус)</li>
+          <li><span class="t-id">T13</span> Опросник информирован HCT/TIAS, не адаптирован</li>
+          <li><span class="t-id">T14</span> Эффект исследователя · demand characteristics</li>
+          <li><span class="t-id">T15</span> Циклическая валидация (W1 → M1–M6 → W2 та же когорта)</li>
+          <li><span class="t-id">T16</span> Эксплуатац. канал скомпрометирован (потеря 99,8%)</li>
+          <li><span class="t-id">T17</span> Single-rater self-arbitration κ = 0,478</li>
+        </ul>
+      </div>
+      <div class="threat-axis">
+        <div class="ta-num">04</div>
+        <h3>Заключительная (статист.)</h3>
+        <ul>
+          <li><span class="t-id">T18</span> Малый корпус n = 52 · широкие CI</li>
+          <li><span class="t-id">T19</span> Множественные сравнения · Holm–Bonferroni применён</li>
+          <li><span class="t-id">T20</span> MDE опроса W1 ≈ 1,2–1,5 балла при n = 7</li>
+          <li><span class="t-id">T21</span> Неполнота истор. метаданных воспроизводимости</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 7: NEXT ============ -->
+  <section id="next">
+    <div class="section-head">
+      <div class="sec-num">§ 07</div>
+      <div class="sec-title">Что дальше — следующий цикл</div>
+      <div class="sec-meta">7 конкретных направлений + парадигма самоулучшающегося контура</div>
+    </div>
+    <p class="sec-intro">Полученная методика — этап «оценить» + один пилотный цикл «улучшить». Дальнейшее развитие — два слоя: (а) укрепление текущей методики на тех же осях, (б) перенос диагностики и улучшения в самоулучшающийся контур на основе сигнала обратной связи.</p>
+
+    <div class="next-grid">
+      <div class="next-list">
+        <div class="next-item">
+          <div class="n-num">01</div>
+          <h4>Расширение корпуса до 200+ PR</h4>
+          <p>Закрытие угрозы T18 · сужение paired-bootstrap CI · разрешение внутригрупповых сравнений между лидерами.</p>
+        </div>
+        <div class="next-item">
+          <div class="n-num">02</div>
+          <h4>Починка разборщика обратной связи</h4>
+          <p>Закрытие угрозы T16 · подключение эксплуатационного канала к уровню 2 методики · independent signal для будущего самоулучшающегося контура.</p>
+        </div>
+        <div class="next-item">
+          <div class="n-num">03</div>
+          <h4>2–3 независимых эксперта на v5</h4>
+          <p>Закрытие угрозы T17 · переход от single-rater self-arbitration к inter-rater agreement двух-трёх независимых senior-разработчиков на основном корпусе.</p>
+        </div>
+        <div class="next-item">
+          <div class="n-num">04</div>
+          <h4>Сравнение с другими агентами</h4>
+          <p>Прогон CodeRabbit, GitHub Copilot for PR, GitLab Duo, CodeGuru на едином корпусе по той же методике. Сопоставимая benchmark-таблица.</p>
+        </div>
+        <div class="next-item">
+          <div class="n-num">05</div>
+          <h4>Автоматизация диагностики</h4>
+          <p>DSPy GEPA · Promptimizer · автоматический подбор модификаций промпта по жалобам пользователей вместо ручного отображения в шаблоны Vanderbilt.</p>
+        </div>
+        <div class="next-item">
+          <div class="n-num">06</div>
+          <h4>Чистый замер без дедупликации</h4>
+          <p>Закрытие угрозы T6 · пересборка benchmark-образа с отключённым BotInlineDeduplicator · независимый замер pure prompt-effect.</p>
+        </div>
+        <div class="next-item">
+          <div class="n-num">07</div>
+          <h4>OOD-тест на другой организации</h4>
+          <p>Закрытие угрозы T10 · корпус из другой компании за пределами целевого периметра · extrapolation за периметр крупного банка, в идеале — открытый корпус.</p>
+        </div>
+        <div class="next-item">
+          <div class="n-num">08</div>
+          <h4>DORA-замер за 3–6 месяцев</h4>
+          <p>Полное замыкание уровня 3 · частота выкатки · lead time · change failure rate · MTTR · сопоставление до/после выката Qwen + v2.</p>
+        </div>
+      </div>
+
+      <div class="self-loop">
+        <div class="sl-eyebrow">Парадигма следующего шага</div>
+        <h3>Самоулучшающийся контур на сигнале обратной связи</h3>
+        <p>Перенос шага «диагностировать → улучшить» из человека в петле в автономный контур. Агент строит обоснованные модификации сам, опираясь на лайки/дислайки на отдельные замечания, текстовые ответы (apply / not-apply / disagree-because), апелляции на серьёзность.</p>
+        <p>Архитектурные референсы — <b>Hermes</b> (Nous Research, февраль 2026) и <b>HyperAgents</b> (Meta, март 2026). Ключевой риск — деградация при self-improvement (drift, self-collapse, self-reward hacking, sycophancy amplification).</p>
+        <div class="defenses">
+          <div class="dl">Методические защиты от деградации</div>
+          <ol>
+            <li>Тройное LLM-судейство как external judge, не зависящий от обновления агента</li>
+            <li>Регулярная калибровка на отложенных выборках (v6 и последующие)</li>
+            <li>Ablation-декомпозиция прироста (контроль format-vs-content)</li>
+            <li>Периодический человеческий аудит на mini-gold</li>
+            <li>Уровень 2 (longitudinal trust) как «не теряет ли агент доверие за пределами benchmark'а»</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEGEND ============ -->
+  <div class="legend">
+    <div class="legend-block">
+      <h4>Статусы экспериментов</h4>
+      <div class="legend-row"><span class="lg-sample done">● DONE</span><span>Эксперимент закрыт, результат зафиксирован в тексте ВКР</span></div>
+      <div class="legend-row"><span class="lg-sample partial">● PARTIAL</span><span>Закрыт частично — оговорки в результате (пилот, slack-test)</span></div>
+      <div class="legend-row"><span class="lg-sample fail">● FAIL/NEG</span><span>Отрицательный результат или провал — методически ценен сам по себе</span></div>
+      <div class="legend-row"><span class="lg-sample running">○ RUNNING</span><span>В процессе — финальные числа будут на защите (W2)</span></div>
+    </div>
+    <div class="legend-block">
+      <h4>Уровни и режимы</h4>
+      <div class="legend-row"><span class="lg-sample">L1 / L2 / L3</span><span>Уровни методики — горизонтальная шкала по типам сигнала</span></div>
+      <div class="legend-row"><span class="lg-sample">juror</span><span>Промпт + diff, без tools, без постобработки</span></div>
+      <div class="legend-row"><span class="lg-sample">juror+tools</span><span>+ ограниченный набор инструментов чтения файлов</span></div>
+      <div class="legend-row"><span class="lg-sample">full-pipeline</span><span>Реальный продуктовый под, весь конвейер обработки PR</span></div>
+    </div>
+    <div class="legend-block">
+      <h4>Источники текста</h4>
+      <div class="legend-row"><span class="lg-sample">§ N.M</span><span>Параграф в основном тексте ВКР</span></div>
+      <div class="legend-row"><span class="lg-sample">П N</span><span>Приложение в ВКР (опросник, бутстрэп CI, аудит, угрозы)</span></div>
+      <div class="legend-row"><span class="lg-sample">reports/</span><span>JSON/MD-артефакты прогонов в открытом релизе</span></div>
+      <div class="legend-row"><span class="lg-sample">harness/</span><span>Воспроизводимая измерительная обвязка под Apache 2.0</span></div>
+    </div>
+  </div>
+
+  <footer class="colophon">
+    <div>
+      <b>Граф работы — v1 · 27.05.2026.</b> Артефакт открытого релиза ВКР. Опубликован под Apache 2.0 рядом с <a href="../harness/">harness/</a> и <a href="../reports/">reports/</a>.<br>
+      Размещение в репозитории — <span style="color: var(--ink);">thesis/thesis_graph.html</span>. Машинно-читаемый Mermaid-вариант — <a href="THESIS_GRAPH.md">THESIS_GRAPH.md</a>.<br>
+      Детальная расшифровка всех чисел, версий агента (v1 / v2 / v2.1 / Цикл 1 / v16) и уровней vs Tier — <a href="experiment_map.html">experiment_map.html</a>.<br>
+      Все результаты, пересведённые на единый валидный матчер (LLM-судья), с источником у каждой ячейки — <a href="verified_numbers.html">verified_numbers.html</a>.
+    </div>
+    <div style="text-align: right;">
+      <b>Шатилов В. С.</b><br>
+      <b>ВШЭ Нижний Новгород · ИАД</b><br>
+      <b>Защита 09.06.2026</b>
+    </div>
+  </footer>
+</div>
+</body>
+</html>
